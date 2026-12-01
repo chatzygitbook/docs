@@ -20,7 +20,7 @@ Chatzy sends every subscribed event to your webhook URL in this format:
 ```bash
 curl -X POST "YOUR_WEBHOOK_URL" \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <ID_TOKEN>" \ # auth headers if configured
+  -H "Authorization: Bearer <YOUR_WEBHOOK_TOKEN>" \ # auth headers if configured
   -d '{
     "event_type": "incoming_message",
     "timestamp": "<UNIX_TIMESTAMP>",
@@ -84,44 +84,4 @@ When the status is `failed`, an `error` object is included:
     }
   }
 }
-```
-
-## Get message content by WhatsApp message ID
-
-The webhook payload carries the WhatsApp message id. To fetch the full message content for that id, first generate an ID token with your Chatzy AI email and password:
-
-```bash
-curl -X POST "https://api.chatzy.ai/get_id_token" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_email_id": "user@example.com",
-    "password": "your_password_here"
-  }'
-```
-
-The response looks like this. The ID token is valid for **1 hour**:
-
-```json
-{
-  "data": {
-    "message": "Successfully retrieved ID token",
-    "idToken": "<ID_TOKEN>",
-    "expiryAt": "<EXPIRY_UNIX_TIMESTAMP>", // in milliseconds - 1 hour expiry
-    "refreshToken": "<REFRESH_TOKEN>", // store securely; POST it back as "refresh_token" to get a
-                                       // new idToken without a password or 2FA code
-    "refreshTokenExpiresAt": "<EXPIRY_UNIX_TIMESTAMP>" // in milliseconds - 30 day expiry
-  }
-}
-```
-
-<Tip>
-  For servers and cron jobs, use the `refresh_token` flow instead of storing a password. Full
-  details in [Get ID token](/api-reference/authentication/get-id-token).
-</Tip>
-
-Now use the ID token to fetch the message content:
-
-```bash
-curl -X GET "https://api.chatzy.ai/get_wa_msg_by_id?wa_message_id=YOUR_WA_MESSAGE_ID" \ # received from Incoming Message Payload
-  -H "Authorization: <ID_TOKEN>"
 ```

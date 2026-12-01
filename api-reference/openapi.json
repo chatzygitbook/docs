@@ -12,10 +12,6 @@
   },
   "tags": [
     {
-      "name": "Authentication",
-      "description": "Authentication to access the API"
-    },
-    {
       "name": "Contact Conversations",
       "description": "Get contact conversations"
     },
@@ -33,13 +29,7 @@
       "ApiKeyAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Recommended. An account API key (`chzy_acc_...`) created under API Keys in the Chatzy AI app. See /api-reference/api-keys/overview."
-      },
-      "BearerAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "Use the `idToken` retrieved from `/get_id_token` as the Bearer token. Still supported; API keys are recommended for server-to-server use."
+        "description": "An account API key (`chzy_acc_...`) created under API Keys in the Chatzy AI app. See /api-reference/api-keys/overview."
       },
       "BearerAuthIframe": {
         "type": "http",
@@ -56,94 +46,11 @@
     }
   ],
   "paths": {
-    "/get_id_token": {
-      "post": {
-        "summary": "Get ID Token",
-        "tags": ["Authentication"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "description": "Send either `user_email_id` + `password` (plus `totp_code` if two-factor is enabled), or `refresh_token` on its own to renew without a password.",
-                "properties": {
-                  "user_email_id": {
-                    "type": "string",
-                    "description": "Required unless `refresh_token` is supplied.",
-                    "example": "user@example.com"
-                  },
-                  "password": {
-                    "type": "string",
-                    "description": "Required unless `refresh_token` is supplied.",
-                    "example": "your-password"
-                  },
-                  "refresh_token": {
-                    "type": "string",
-                    "description": "Renew an ID token without a password or two-factor code. Use this for unattended integrations. Cannot be combined with `password`.",
-                    "example": "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIi..."
-                  },
-                  "totp_code": {
-                    "type": "string",
-                    "description": "Six-digit code from your authenticator app. Required only if the account has two-factor authentication enabled.",
-                    "pattern": "^[0-9]{6}$",
-                    "example": "123456"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful authentication and token retrieval.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "message": {
-                          "type": "string",
-                          "example": "Successfully retrieved ID token"
-                        },
-                        "idToken": {
-                          "type": "string",
-                          "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                        },
-                        "expiryAt": {
-                          "type": "integer",
-                          "format": "int64",
-                          "example": 1752577991000
-                        },
-                        "refreshToken": {
-                          "type": "string",
-                          "description": "Returned on password sign-in only. Store it and send it back as `refresh_token` to renew without a password. Valid for 30 days.",
-                          "example": "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIi..."
-                        },
-                        "refreshTokenExpiresAt": {
-                          "type": "integer",
-                          "format": "int64",
-                          "description": "When the refresh token stops working. Re-authenticate with a password before this time.",
-                          "example": 1755169991000
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/get_contact_conversations": {
       "get": {
         "summary": "Get Contact Conversations",
         "tags": ["Contact Conversations"],
-        "security": [{ "ApiKeyAuth": [] }, { "BearerAuth": [] }],
+        "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
           {
             "name": "user_email_id",
@@ -247,7 +154,7 @@
       "get": {
         "summary": "Get Messages for Contact",
         "tags": ["Contact Conversations"],
-        "security": [{ "ApiKeyAuth": [] }, { "BearerAuth": [] }],
+        "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
           {
             "name": "contact_id",
@@ -1216,75 +1123,6 @@
         }
       }
     },
-    "/generate_api_keys": {
-      "post": {
-        "summary": "Generate AI Agent Auth Key",
-        "description": "Issues the AI Agent Auth Key (`client_api_key`) used by `POST /ai_agent/get_access_token`. The plaintext key is returned **once, in this response only** - Chatzy stores nothing but a hash of it. If you lose it, call this endpoint again with `regenerate: true`.\n\nThis is a protected endpoint - send the `idToken` from `POST /get_id_token` in the `Authorization` header (`/get_id_token` stops on 30 November 2026; after that, generate the key in the dashboard: agent settings `?tab=widget-settings&iframe_auth=1`, Authenticated Iframe Access).",
-        "tags": ["Authorized iframe Access"],
-        "security": [{ "BearerAuth": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["api_key_type", "user_email_id"],
-                "properties": {
-                  "api_key_type": {
-                    "type": "string",
-                    "enum": ["ai_agent_auth_key"],
-                    "description": "Type of key to issue. Only `ai_agent_auth_key` is supported.",
-                    "example": "ai_agent_auth_key"
-                  },
-                  "user_email_id": {
-                    "type": "string",
-                    "format": "email",
-                    "description": "Email of the Chatzy account the key belongs to. Must match the account the `idToken` was issued for.",
-                    "example": "user@example.com"
-                  },
-                  "regenerate": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "`false` (default) - issue a key only if the account has none; if a key already exists the response says so and returns no key. `true` - always issue a new key and **immediately invalidate the previous one**.",
-                    "example": false
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Key generated, or an existing key was left untouched.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "message": {
-                          "type": "string",
-                          "description": "`API key generated successfully` when a new key was issued, or `API key already exists` when a key was already present and `regenerate` was `false`.",
-                          "example": "API key generated successfully"
-                        },
-                        "api_key": {
-                          "type": "string",
-                          "description": "The plaintext AI Agent Auth Key. Returned **only** when a new key was issued - it is never retrievable again. Absent from the `API key already exists` response.",
-                          "example": "chzy_agt_Kf3xQ2mA9pLbVz7TdR4sNhE1yWc6uJoX8gTaZmQ5vB2"
-                        }
-                      },
-                      "required": ["message"]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/ai_agent/get_access_token": {
       "post": {
         "summary": "Get Access Token",
@@ -1308,7 +1146,7 @@
                   },
                   "client_api_key": {
                     "type": "string",
-                    "description": "AI Agent Auth Key. Issued only by `POST /generate_api_keys` with `api_key_type: \"ai_agent_auth_key\"` - see Generate AI Agent Auth Key. Keep it server-side.",
+                    "description": "AI Agent Auth Key. Generated in the dashboard - see Generate AI Agent Auth Key. Keep it server-side.",
                     "example": "chzy_agt_Kf3xQ2mA9pLbVz7TdR4sNhE1yWc6uJoX8gTaZmQ5vB2"
                   }
                 }

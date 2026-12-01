@@ -26,3 +26,15 @@ nav-tag-pill-text,
 .dark [data-component-part="nav-tag-pill"] * {
   color: #facc15 !important;
 }
+
+/* Removed endpoints: red tag, struck-through name */
+.nav-tag-pill [data-nav-tag='Removed'],
+.dark .nav-tag-pill [data-nav-tag='Removed'] {
+  color: #ffffff !important;
+  background-color: #dc2626 !important;
+}
+
+a:has([data-nav-tag='Removed']) span.break-words,
+body:has(.endpoint-removed) #page-title {
+  text-decoration: line-through;
+}

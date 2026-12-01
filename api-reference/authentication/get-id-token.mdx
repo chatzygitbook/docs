@@ -1,75 +1,36 @@
 ---
-openapi: post /get_id_token
-tag: "Deprecated"
+title: "Get ID Token"
+api: "POST https://api.chatzy.ai/get_id_token"
+playground: "none"
+tag: "Removed"
 ---
 
-<Warning>
-  **Deprecated: this endpoint stops working on 30 November 2026 at 11:59 PM IST. Move to an [API key](/api-reference/api-keys/overview) before then.**
-  This endpoint ties your authentication to one person's login ID and password. Its limitations are that ID tokens
-  expire every hour, refresh tokens every 30 days, two-factor codes cannot be automated, and a password change or
-  sign-out breaks it. The new method fixes those. Please migrate to it as soon as possible. Endpoints that accept
-  API keys are listed in [API Keys](/api-reference/api-keys/overview#endpoints-available-with-an-api-key).
-</Warning>
+<div className="endpoint-removed">
+  <Danger>
+    **This endpoint has been removed.** Use an [API key](/api-reference/api-keys/overview) instead.
+  </Danger>
+</div>
 
-Authenticates a user with their email and password and returns a JWT `idToken`.
+~~`POST https://api.chatzy.ai/get_id_token`~~
 
-This `idToken` must be included in the `Authorization` header when calling **protected APIs**.
-
-## 🛡️ Authorization Header Format:
-
-```http
-Authorization: <idToken>
-```
-
-Without a valid token, protected routes will respond with a 401 Unauthorized error. This token expires after **1 hour** after which you must call `/get_id_token` again to obtain a new one.
-
-## 🔐 Accounts with two-factor authentication
-
-If the account has 2FA enabled, email and password alone are not enough — the request responds `401` with:
+It exchanged a login email and password, or a refresh token, for an `idToken`. Every request to it now fails with `403`:
 
 ```json
-{ "error": { "error": "This account has two-factor authentication enabled. Retry this request with a `totp_code` from your authenticator app." } }
+{ "message": "Missing Authentication Token" }
 ```
 
-Retry including the six-digit code from your authenticator app:
+## Move to an API key
 
-```json
-{
-  "user_email_id": "user@example.com",
-  "password": "your-password",
-  "totp_code": "123456"
-}
+1. Create a key under **API Keys** in the [Chatzy AI app](https://app.chatzy.ai/api-keys). Only admins can create keys, and your plan must include API access.
+2. Remove the call to `/get_id_token` and send the key in the `Authorization` header instead.
+
+API keys work only on the [endpoints that accept them](/api-reference/api-keys/overview#endpoints-available-with-an-api-key).
+
+<RequestExample>
+
+```bash With an API key
+curl "https://api.chatzy.ai/get_contacts?page=1&pageSize=10" \
+  -H "Authorization: Bearer chzy_acc_YOUR_KEY"
 ```
 
-<Warning>
-  TOTP codes are single-use and rotate every 30 seconds, so a server cannot generate one. Do not
-  attempt to automate this step — use the refresh token flow below instead.
-</Warning>
-
-## Staying signed in without a password
-
-Every successful sign-in also returns a **`refreshToken`**. Send it back on its own to get a fresh
-`idToken` — no password, and no two-factor code:
-
-```json
-{ "refresh_token": "eyJjdHkiOiJKV1QiLCJlbmMi..." }
-```
-
-This is the flow to use for servers, cron jobs and CI. Two-factor authentication does not apply
-here, because the second factor was already satisfied when the refresh token was issued.
-
-**Set it up once:**
-
-1. Sign in by hand with `user_email_id`, `password` and — if 2FA is on — a `totp_code`.
-2. Store the returned `refreshToken` wherever you keep secrets.
-3. From then on, call this endpoint with `refresh_token` whenever the `idToken` expires (hourly).
-
-<Warning>
-  A refresh token is valid for **30 days** from the moment it is issued, and refreshing does not
-  extend it. `refreshTokenExpiresAt` in the response tells you exactly when it dies — alert on it,
-  and repeat step 1 before that date. After it expires, requests fail with `401` until you sign in
-  with your password again.
-</Warning>
-
-Treat a refresh token like a password: store it encrypted, never commit it. To revoke one, change
-the account password or sign out everywhere, which invalidates all outstanding refresh tokens.
+</RequestExample>
