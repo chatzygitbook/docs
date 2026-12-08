@@ -6,30 +6,35 @@ Securely generate short-lived `access_token` and long-lived `refresh_token` for 
 
 > ⚠️ **Important**: This endpoint **must be called from your server**, not from the client side. The `client_api_key` is sensitive and should never be exposed on the client side.
 
-The `client_api_key` is your **AI Agent Auth Key** (`chzy_agt_...`). Generate it in the dashboard under the agent's **Chat Widget → Authenticated Iframe Access** section (open settings with `?tab=widget-settings&iframe_auth=1` to show it), or with [Generate AI Agent Auth Key](/api-reference/authorized-iframe-access/generate-ai-agent-auth-key). It is shown once, at generation time — there is no page to look it up on later. If you lose it, regenerate it.
+The `client_api_key` is your **AI Agent Auth Key** (`chzy_agt_...`). Generate it on the agent's **Chat Widget** tab under **Signed-in visitors only**, or with [Generate AI Agent Auth Key](/api-reference/authorized-iframe-access/generate-ai-agent-auth-key). It is shown once, at generation time — there is no page to look it up on later. If you lose it, regenerate it.
 
 ## Before you start
 
-Turn on **Enable Auth Access Iframe** for the agent and save; the token lifetimes below come from that same section. See [Chat Widget → Authenticated Iframe Access](/ai-agents/conversational-ai-agent/settings/chat-widget#authenticated-iframe-access).
+Turn on **Signed-in visitors only** for the agent and save; the token lifetimes below come from that same section. See [Chat Widget → Signed-in visitors only](/ai-agents/conversational-ai-agent/settings/chat-widget#signed-in-visitors-only).
 
-- `access_token` lives for the agent's **Access Token Expiry** (default 15 minutes).
-- `refresh_token` lives for its **Refresh Token Expiry** (default 7 days).
+- `access_token` lives for the agent's access token setting (default 15 minutes).
+- `refresh_token` lives for its refresh token setting (default 7 days).
 - A wrong key, or a key from another Chatzy account, returns `401 Invalid Client API Key`.
 
-Once you obtain the tokens, pass the `access_token` to the client-side where the iframe will be embedded.
+## The visitor's `user_id`
+
+Send the id your own app uses for the signed-in person, such as their account id. Use the same value every time for the same person.
+
+- Chatzy AI saves every chat from that `user_id` to one contact, on any device, and creates the contact on the visitor's first message. Two first messages arriving together still make one contact.
+- The token works only for that visitor and that agent. A chat started with one visitor's token cannot be continued or read with another visitor's token.
+- Any string up to 500 characters works. Do not send placeholders such as `YOUR_USER_ID`: they are ignored and the chat is linked to no contact.
+
+Once you obtain the tokens, pass the `access_token` to the page where the iframe is embedded.
 
 ## Embed URL for Iframe
-
-Use the following format to embed the iframe securely:
 
 ```http
 https://app.chatzy.ai/chatbot-iframe/{chatbot_id}?user_id=<USER_ID>&access_token=<ACCESS_TOKEN>
 ```
 
-Chatzy AI will validate the token from query params for every API call made within the iframe, ensuring the user is authorized to access the AI Agent.
+`user_id` in the URL is optional when a token is present; if you send it, it must match the token's `user_id`. Chatzy AI checks the token on every call the iframe makes. Every other option on that URL is listed under [Embed options](/channels/supported-channels/website#embed-options).
 
 **⚠️ Important**
 
-- Ensure tokens are stored securely, as refresh token will be used to retrieve a new access token when the **old one expires**.
-- **Refresh token logic is explained in the next API endpoint: `/ai-agent/refresh_token`.**
+- Store the refresh token on your server; it gets a new access token when the old one expires. See [Refresh Token](/api-reference/authorized-iframe-access/get-new-access-token-from-refresh-token).
 - Never expose the `client_api_key` on the frontend.

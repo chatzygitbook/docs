@@ -29,30 +29,28 @@ Examples:
 
 ---
 
-## Authentication
+## Signed-in visitors only
 
-### Authenticated Iframe Access
+Let only people your own app has signed in chat with the agent. When it is on, the chat answers only requests that carry a valid `access_token`, which your server gets from Chatzy AI with your **AI Agent Auth Key**. Every chat is saved to the contact for that visitor's `user_id`, so the same person is always one contact, on any device.
 
-Restrict your AI agent's iframe to visitors your own server has signed in. When it is on, the iframe only answers requests that carry a valid `access_token`, which your server gets from Chatzy with your **AI Agent Auth Key**.
+The section sits on the **Chat Widget** tab of every Conversational AI agent.
 
-This setting is hidden by default. To show it, open the agent's settings with `iframe_auth=1` in the URL:
-
-```text
-https://app.chatzy.ai/conversational-ai-agents/settings/<AGENT_ID>?tab=widget-settings&iframe_auth=1
-```
-
-The **Authenticated Iframe Access** section then appears on the **Chat Widget** tab, collapsed. Click it to expand. An agent that already has it on always shows the section, so you can turn it off without the URL flag.
-
-1. Turn on **Enable Auth Access Iframe**.
+1. Turn on **Signed-in visitors only**.
 2. Click **Generate Auth Key** and copy the key. It is shown **only once**, and the same key works for all your AI agents. **Regenerate** revokes the old key at once.
-3. Pick the **Access Token Expiry** (15 minutes to 7 days, default 15 minutes) and **Refresh Token Expiry** (7 to 90 days, default 7 days).
+3. Pick how long the **access token** lasts (15 minutes to 7 days, default 15 minutes) and how long the **refresh token** lasts (7 to 90 days, default 7 days).
 4. Click **Save**.
 
 <Warning>
-Once it is on and saved, the plain widget embed and public iframe links stop answering for this agent. Roll out your token flow before you save.
+Once it is on and saved, the chat bubble from **Deploy** and plain iframe links stop answering for this agent. Set up your token flow before you save.
 </Warning>
 
-Then follow [Get Access Token](/api-reference/authorized-iframe-access/get-access-token) to mint tokens on your server and embed the iframe, and [Refresh Token](/api-reference/authorized-iframe-access/get-new-access-token-from-refresh-token) to keep sessions alive.
+The section shows the three steps with your agent's own values filled in:
+
+1. Your server calls [Get Access Token](/api-reference/authorized-iframe-access/get-access-token) with the auth key and your own id for the visitor as `user_id`.
+2. Your page embeds `https://app.chatzy.ai/chatbot-iframe/<AGENT_ID>?user_id=<USER_ID>&access_token=<ACCESS_TOKEN>`.
+3. When the access token runs out, the chat asks your page for a new one. Your server gets it with [Refresh Token](/api-reference/authorized-iframe-access/get-new-access-token-from-refresh-token).
+
+A token only works for the agent and visitor it was issued for: a visitor cannot open or read another visitor's chat, and a refresh token cannot renew a token for anyone else. See [Embed options](/channels/supported-channels/website#embed-options) for everything else the chat link takes.
 
 ---
 

@@ -1137,7 +1137,8 @@
                 "properties": {
                   "user_id": {
                     "type": "string",
-                    "example": "user123 // client's customer id"
+                    "description": "Your own id for the signed-in visitor (max 500 characters). Every chat with this id is saved to one contact; the token works only for this visitor.",
+                    "example": "user123"
                   },
                   "chatbot_id": {
                     "type": "string",
@@ -1208,7 +1209,7 @@
                 "properties": {
                   "user_id": {
                     "type": "string",
-                    "description": "Client's customer ID",
+                    "description": "The same user_id the refresh token was issued for; any other value returns 401.",
                     "example": "user123"
                   },
                   "chatbot_id": {
@@ -1218,7 +1219,7 @@
                   },
                   "refresh_token": {
                     "type": "string",
-                    "description": "Valid refresh token issued during initial access token generation",
+                    "description": "Refresh token from Get Access Token, for this user_id and chatbot_id.",
                     "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                   }
                 }

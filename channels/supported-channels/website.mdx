@@ -7,24 +7,59 @@ The **Website** channel allows you to embed your AI agent directly onto your web
 </Frame>
 ---
 
-### How to deploy Chatbot to the Website
+### How to deploy your AI agent to the website
 
-1. **Select Your AI Agent**  
-   From the dropdown menu, choose the AI agent you want to embed on your website. 
-2. **Enter Your Website URL**  
-   In the input field, enter the URL of the website where you want the chatbot to appear. This helps in generating the correct embed code.
+1. **Choose your AI agent**
+   Pick a Conversational AI agent, a Flow-based AI agent or a Squad.
+2. **Enter your website**
+   Type the address visitors land on, then click **Get install steps**.
+3. **Add it to your site**
+   Pick what your site is built with (WordPress, Shopify, Wix, Squarespace, Webflow, Framer, GoDaddy, Google Tag Manager or custom) and follow the steps, or click **Copy code + steps** to send them to your developer. **Check my website** confirms the chat bubble is live.
 
-3. **Generate Embed Code**  
-   Click **“Generate Embed Code”**. You’ll receive two options for integrating the chatbot into your site.
+   - **Chat bubble**: one `<link>` and one `<script>` tag in your site's `<head>`. A chat bubble appears at the bottom-right of every page.
+   - **Inside a page**: open **Prefer the agent inside a page instead of a bubble?** and copy the `<iframe>` code or the link. The chat sits inside one of your pages, such as a contact page or a screen in your mobile app.
 
-4. **Add the Code to Your Site**
-   - **Embed Code (Floating Bubble)**  
-     Copy the provided `<link>` and `<script>` tags and paste them into the `<head>` section of your website’s HTML file.  
-     This will display a **floating chat bubble** at the bottom-right corner of your site, allowing users to open and chat anytime.
+---
 
-   - **Iframe Embed (Full Frame)**  
-     Copy the provided `<iframe>` code and paste it into the `<body>` of your HTML file where you want the chatbot to appear.  
-     This option allows you to embed the chatbot as a **full-size interactive frame** within a page, useful for dedicated support, contact pages, or Mobile app.
+## Embed options
+
+The chat link (`https://app.chatzy.ai/chatbot-iframe/<AGENT_ID>` for Conversational AI agents, `https://app.chatzy.ai/flow-iframe/<AGENT_ID>` for Flow-based ones) takes these query parameters. The deploy page adds the first two for you when you tick them.
+
+| Parameter | Agents | What it does |
+|---|---|---|
+| `user_id` | All | Links the chat to your own id for the visitor. See [Link chats to your signed-in users](#link-chats-to-your-signed-in-users). |
+| `show_header=false` | Conversational | Hides the chat header, for pages that already show their own title. |
+| `access_token` | Conversational | Required when the agent has [Signed-in visitors only](/ai-agents/conversational-ai-agent/settings/chat-widget#signed-in-visitors-only) on. |
+| `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | All | Recorded with the visit, so you can see where chats come from. The chat bubble reads them from your page's own address. |
+| `ref` or `referrer` | All | The referring page, recorded with the visit. Without it the browser's referrer is used. |
+| `squad_id` | Conversational | Set by the deploy page for a Squad; the chat starts with the Squad's starting member. |
+
+### Link chats to your signed-in users
+
+Add `user_id=<YOUR_USER_ID>` to the link, with the id your own app uses for the signed-in person.
+
+- Chatzy AI saves every chat from that id to one contact, created on the visitor's first message. The same id on another device or another day lands on the same contact, so one person never becomes two contacts.
+- The contact shows in **Contacts** and the **Inbox** under the Website channel, and its `iframe_user_id` field holds your id, so journeys, conditions and agent variables can use it.
+- When the visitor later shares their name, email or phone and **Convert leads to contacts** is on, those details are added to this same contact.
+- An unreplaced placeholder (`YOUR_USER_ID`, `<USER_ID>`) is ignored, so pasting the code before wiring it up never merges every visitor into one contact.
+
+<Warning>
+Without [Signed-in visitors only](/ai-agents/conversational-ai-agent/settings/chat-widget#signed-in-visitors-only), the link trusts whatever `user_id` it is given. Turn it on when the id must come from your own sign-in.
+</Warning>
+
+### Talk to the chat from your page
+
+The chat and the page that embeds it exchange `window.postMessage` messages:
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `{ type: "closeButtonClicked" }` | Chat to page | The visitor closed the chat. Hide your container. |
+| `{ type: "[TOKEN_REFRESH]", reason: "TokenExpiredError" }` | Chat to page | The access token expired. See [Refresh Token](/api-reference/authorized-iframe-access/get-new-access-token-from-refresh-token). |
+| `{ type: "[TOKEN_REFRESH_RESPONSE]", access_token }` | Page to chat | The new access token. |
+| `{ type: "[ASSISTANT_NUDGE]", nudge_message }` | Page to chat | Adds a message from the agent to win back an idle visitor. See [Insert Nudge Message](/api-reference/conversational-ai-agent-interactions/insert-nudge-message). |
+| `{ type: "CHATBOT_OPENED" }`, `{ type: "CHATBOT_CLOSED" }` | Page to chat | Tell the chat your container opened or closed. With **Voice Relay** on, opening reads the agent's latest replies aloud and closing stops the reading. |
+
+Inside a mobile app's WebView, the chat sends `[TOKEN_REFRESH]` through `ReactNativeWebView`, `AndroidBridge` or the iOS `iOSBridge` message handler instead.
 
 ---
 

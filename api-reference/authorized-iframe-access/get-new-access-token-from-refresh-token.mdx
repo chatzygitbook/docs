@@ -26,6 +26,20 @@ Once you get the new token, **respond back to the iframe** with following JSON p
 }
 ```
 
-The Chatzy AI iframe will update the token internally and continue to make secure API calls using the new token.
+```js
+window.addEventListener("message", async (event) => {
+  if (event.origin !== "https://app.chatzy.ai" || event.data?.type !== "[TOKEN_REFRESH]") return;
+  const { access_token } = await fetch("/my-server/chatzy-token").then((r) => r.json());
+  event.source.postMessage({ type: "[TOKEN_REFRESH_RESPONSE]", access_token }, "https://app.chatzy.ai");
+});
+```
+
+The payload can be sent as an object or as a JSON string. The Chatzy AI iframe updates the token and resends the visitor's message, so nothing they typed is lost.
+
+The same `user_id` and `chatbot_id` the refresh token was issued for must be sent with it; any other pair returns `401 Invalid Refresh Token`.
+
+### In a mobile app
+
+Inside a WebView the iframe sends `[TOKEN_REFRESH]` as a JSON string to whichever bridge exists: `window.ReactNativeWebView.postMessage`, `window.AndroidBridge.postMessage` or `window.webkit.messageHandlers.iOSBridge`. Reply by posting the `[TOKEN_REFRESH_RESPONSE]` JSON string into the WebView.
 
 > ⚠️ Do not send `refresh_token` to the iframe or store it in localStorage/cookies on the client. Chatzy AI iframe only needs `access_token` to make authorized API calls.
