@@ -336,7 +336,7 @@
           },
           {
             "group": "WhatsApp CRM Integration",
-            "pages": ["api-reference/whatsapp-crm-integration/overview", "api-reference/whatsapp-crm-integration/webhooks", "api-reference/whatsapp-crm-integration/error-codes"]
+            "pages": ["api-reference/whatsapp-crm-integration/overview", "api-reference/whatsapp-crm-integration/webhooks", "api-reference/whatsapp-crm-integration/events-webhook", "api-reference/whatsapp-crm-integration/error-codes"]
           },
 
           {

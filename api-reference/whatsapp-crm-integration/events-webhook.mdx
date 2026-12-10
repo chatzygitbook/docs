@@ -1,0 +1,236 @@
+---
+title: "Events webhook"
+description: "Stream every WhatsApp message and delivery status on your numbers to one URL"
+icon: "radio"
+---
+
+The events webhook posts **every** WhatsApp message on your connected numbers to one HTTPS endpoint, whatever sent it: AI agents, the Inbox, campaigns, journeys or the API. Every delivery status comes with it.
+
+It is separate from the [CRM webhook](/api-reference/whatsapp-crm-integration/webhooks), which only reports status for messages your CRM sent through the API. Both can run at the same time, and turning on one never changes the other.
+
+## Set it up
+
+1. Install the WhatsApp integration under **Integrations** > **WhatsApp** (it needs a plan with the WhatsApp API).
+2. In the **Events Webhook** section, enter your endpoint URL. It must be `https://` and reachable from the internet.
+3. Pick the events you want and click **Save & turn on**.
+4. Copy the **signing secret** shown once (optional, see [Verify the signature](#verify-the-signature-optional)).
+5. Click **Send test event** to check that your endpoint answers with a `2xx`.
+
+Changes reach live traffic within a minute. **Turn off** stops deliveries and keeps your URL and secret.
+
+## Events
+
+| Event              | Sent when                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `message.received` | A customer sends a message to one of your numbers.                                                         |
+| `message.sent`     | WhatsApp accepts a message from one of your numbers (agent reply, Inbox reply, campaign, journey or API).  |
+| `message.status`   | A message from your numbers changes status: `sent`, `delivered`, `read` or `failed`.                     |
+
+## Request format
+
+Every event is a `POST` with a JSON body and these headers:
+
+| Header                | Value                                                                            |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `Content-Type`        | `application/json`                                                               |
+| `User-Agent`          | `ChatzyAI-Webhooks/1.0`                                                          |
+| `X-Chatzy-Event-Id`   | Unique id of the event, the same as `id` in the body. Use it to drop duplicates.   |
+| `X-Chatzy-Event-Type` | The event type, for example `message.status`.                                    |
+| `X-Chatzy-Timestamp`  | Unix time (seconds) when the request was signed.                                 |
+| `X-Chatzy-Signature`  | `v1=<hex HMAC-SHA256>`. See [Verify the signature](#verify-the-signature-optional). |
+
+Every body has the same envelope:
+
+```json
+{
+  "id": "6f1c3a52-8f0e-4a39-9d3b-2c1f0e7a9b10",
+  "type": "message.received",
+  "created_at": "2026-12-10T09:30:12.481Z",
+  "wa_business_id": "<WHATSAPP_BUSINESS_ACCOUNT_ID>",
+  "data": { }
+}
+```
+
+### message.received
+
+`data.message` is the message object exactly as WhatsApp delivered it, so every type (text, image, button reply, location and so on) keeps its own fields. Media arrives as a WhatsApp media `id`, not a download link.
+
+```json
+{
+  "id": "b2e5…",
+  "type": "message.received",
+  "created_at": "2026-12-10T09:30:12.481Z",
+  "wa_business_id": "<WHATSAPP_BUSINESS_ACCOUNT_ID>",
+  "data": {
+    "phone_number_id": "<PHONE_NUMBER_ID>",
+    "display_phone_number": "919876543210",
+    "contact": {
+      "wa_id": "919812345678",
+      "user_id": "<BUSINESS_SCOPED_USER_ID or null>",
+      "name": "Priya Sharma"
+    },
+    "message": {
+      "from": "919812345678",
+      "id": "wamid.HBgMOTE5ODEyMzQ1Njc4FQIAEhgg…",
+      "timestamp": "1765359012",
+      "type": "text",
+      "text": { "body": "Is my order shipped?" }
+    }
+  }
+}
+```
+
+### message.sent
+
+`data.text` is a readable summary of the message. `data.message` is the full payload that was sent to WhatsApp (text, template, interactive, media). Both are `null` in the rare case the event arrives before the message is stored.
+
+```json
+{
+  "id": "0d9a…",
+  "type": "message.sent",
+  "created_at": "2026-12-10T09:30:14.107Z",
+  "wa_business_id": "<WHATSAPP_BUSINESS_ACCOUNT_ID>",
+  "data": {
+    "phone_number_id": "<PHONE_NUMBER_ID>",
+    "wa_message_id": "wamid.HBgMOTE5ODEyMzQ1Njc4FQIAERgS…",
+    "to": "919812345678",
+    "conversation_id": "<CHATZY_CONVERSATION_ID or null>",
+    "text": "Yes, it shipped today. Tracking: AB123456",
+    "message": {
+      "messaging_product": "whatsapp",
+      "to": "919812345678",
+      "type": "text",
+      "text": { "body": "Yes, it shipped today. Tracking: AB123456" }
+    },
+    "timestamp": "1765359014"
+  }
+}
+```
+
+### message.status
+
+```json
+{
+  "id": "7c41…",
+  "type": "message.status",
+  "created_at": "2026-12-10T09:30:19.552Z",
+  "wa_business_id": "<WHATSAPP_BUSINESS_ACCOUNT_ID>",
+  "data": {
+    "phone_number_id": "<PHONE_NUMBER_ID>",
+    "wa_message_id": "wamid.HBgMOTE5ODEyMzQ1Njc4FQIAERgS…",
+    "status": "delivered",
+    "timestamp": "1765359019",
+    "recipient_id": "919812345678",
+    "recipient_user_id": null,
+    "conversation_id": "<CHATZY_CONVERSATION_ID or null>",
+    "errors": null,
+    "pricing": { "billable": false, "pricing_model": "PMP", "category": "service", "type": "free_customer_service" }
+  }
+}
+```
+
+| `status`    | Meaning                                  |
+| ----------- | ---------------------------------------- |
+| `sent`      | WhatsApp accepted the message.           |
+| `delivered` | The message reached the recipient's phone. |
+| `read`      | The recipient opened it.                 |
+| `failed`    | It could not be sent or delivered. `errors` holds WhatsApp's [error details](https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes/). |
+
+Match statuses to messages with `wa_message_id`: it is the same id as in `message.sent`, and as `messages[0].id` in the API's send response.
+
+### test
+
+**Send test event** posts `{"type": "test", "wa_business_id": null, "data": {"message": "Test event from Chatzy AI"}}` with the same headers and signature as real events.
+
+## Verify the signature (optional)
+
+Every request is signed with your signing secret, so you can check that it came from Chatzy AI and was not changed on the way. Verification is optional: an endpoint that ignores the `X-Chatzy-Signature` header receives every event the same way.
+
+The signature is an HMAC-SHA256, keyed with your secret, of the timestamp header, a dot and the **raw** request body:
+
+```
+X-Chatzy-Signature: v1=hex( HMAC_SHA256( secret, X-Chatzy-Timestamp + "." + raw_body ) )
+```
+
+Compute it over the bytes you received, before parsing the JSON (re-serialising changes the bytes). Compare in constant time, and reject timestamps more than 5 minutes old to stop replays.
+
+<CodeGroup>
+
+```javascript Node.js (Express)
+import crypto from "crypto";
+import express from "express";
+
+const SECRET = process.env.CHATZY_WEBHOOK_SECRET; // whsec_...
+const app = express();
+
+app.post("/chatzy/events", express.raw({ type: "application/json" }), (req, res) => {
+  const timestamp = req.get("X-Chatzy-Timestamp") || "";
+  const received = req.get("X-Chatzy-Signature") || "";
+  const expected = "v1=" + crypto.createHmac("sha256", SECRET).update(`${timestamp}.`).update(req.body).digest("hex");
+
+  const fresh = Math.abs(Date.now() / 1000 - Number(timestamp)) < 300;
+  const valid = received.length === expected.length && crypto.timingSafeEqual(Buffer.from(received), Buffer.from(expected));
+  if (!fresh || !valid) return res.sendStatus(401);
+
+  const event = JSON.parse(req.body);
+  res.sendStatus(200); // answer first, then process
+  handle(event);
+});
+```
+
+```python Python (FastAPI)
+import hashlib, hmac, json, os, time
+from fastapi import FastAPI, Request, Response
+
+SECRET = os.environ["CHATZY_WEBHOOK_SECRET"].encode()  # whsec_...
+app = FastAPI()
+
+@app.post("/chatzy/events")
+async def chatzy_events(request: Request):
+    body = await request.body()
+    timestamp = request.headers.get("X-Chatzy-Timestamp", "")
+    received = request.headers.get("X-Chatzy-Signature", "")
+    expected = "v1=" + hmac.new(SECRET, timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+
+    fresh = timestamp.isdigit() and abs(time.time() - int(timestamp)) < 300
+    if not fresh or not hmac.compare_digest(received, expected):
+        return Response(status_code=401)
+
+    event = json.loads(body)
+    # queue the event for processing and answer quickly
+    return Response(status_code=200)
+```
+
+```php PHP
+<?php
+$secret = getenv('CHATZY_WEBHOOK_SECRET'); // whsec_...
+$body = file_get_contents('php://input');
+$timestamp = $_SERVER['HTTP_X_CHATZY_TIMESTAMP'] ?? '';
+$received = $_SERVER['HTTP_X_CHATZY_SIGNATURE'] ?? '';
+$expected = 'v1=' . hash_hmac('sha256', $timestamp . '.' . $body, $secret);
+
+if (abs(time() - (int) $timestamp) > 300 || !hash_equals($expected, $received)) {
+    http_response_code(401);
+    exit;
+}
+
+$event = json_decode($body, true);
+http_response_code(200);
+```
+
+</CodeGroup>
+
+**Rotate secret** issues a new secret at once and the old one stops signing. Update your endpoint right after rotating: events signed with the new secret will fail your old check until you do.
+
+## Delivery
+
+- **Success** is any `2xx` within 5 seconds. Answer first and process afterwards.
+- **Retries:** a timeout, network error, `429` or `5xx` is retried twice (after 1 and 4 seconds). Any other status, including redirects, is not retried.
+- **Pause:** after 20 failed deliveries in a row, delivery for your account pauses for 5 minutes, then resumes on its own. Events in that window are not sent.
+- **Best effort:** events are not stored or replayed later. If your CRM must not miss a status, also reconcile with the [send message API](/api-reference/whatsapp-crm-integration/overview) responses.
+- **Order and duplicates:** events can arrive out of order (a `delivered` before its `sent`), and a retried event can arrive twice. Use `X-Chatzy-Event-Id` to drop duplicates, and the `timestamp` in `data` to order them.
+- **Endpoint rules:** `https` only, no user and password in the URL, and the host must resolve to a public address. Private, loopback and cloud-internal addresses are refused.
+
+<Note>
+  WhatsApp calls and message reactions are not sent as events.
+</Note>

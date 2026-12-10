@@ -13,6 +13,10 @@ Configure your CRM to receive incoming messages and delivery status through webh
 
 Subscribable events: `sent`, `delivered`, `read`, `failed`, `new_message`.
 
+<Tip>
+  Status here covers messages your CRM sent through the API. To receive every message on your numbers (agent replies, Inbox, campaigns, journeys) and all of their statuses, use the [events webhook](/api-reference/whatsapp-crm-integration/events-webhook).
+</Tip>
+
 ## Incoming message payload
 
 Chatzy sends every subscribed event to your webhook URL in this format:
