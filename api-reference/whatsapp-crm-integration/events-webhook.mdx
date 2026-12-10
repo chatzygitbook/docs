@@ -6,7 +6,7 @@ icon: "radio"
 
 The events webhook posts **every** WhatsApp message on your connected numbers to one HTTPS endpoint, whatever sent it: AI agents, the Inbox, campaigns, journeys or the API. Every delivery status comes with it.
 
-It is separate from the [CRM webhook](/api-reference/whatsapp-crm-integration/webhooks), which only reports status for messages your CRM sent through the API. Both can run at the same time, and turning on one never changes the other.
+It is separate from the [CRM webhook](/api-reference/whatsapp-crm-integration/webhooks), which only reports status for messages your CRM sent through the API. Both can run at the same time, turning on one never changes the other, and both are signed the same way, each with its own secret.
 
 ## Set it up
 

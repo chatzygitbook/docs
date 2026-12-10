@@ -89,3 +89,22 @@ When the status is `failed`, an `error` object is included:
   }
 }
 ```
+
+## Verify the signature (optional)
+
+Every webhook request is signed, the same way as the [events webhook](/api-reference/whatsapp-crm-integration/events-webhook#verify-the-signature-optional). Verification is optional: an endpoint that ignores these headers receives every event the same way, and your own auth headers are still sent.
+
+| Header                | Value                                                                       |
+| --------------------- | --------------------------------------------------------------------------- |
+| `X-Chatzy-Event-Id`   | Unique id of this request. Use it to drop duplicates.                       |
+| `X-Chatzy-Event-Type` | The event: `sent`, `delivered`, `read`, `failed` or `new_message`.          |
+| `X-Chatzy-Timestamp`  | Unix time (seconds) when the request was signed.                            |
+| `X-Chatzy-Signature`  | `v1=<hex HMAC-SHA256>`, present once a signing secret exists.               |
+
+```
+X-Chatzy-Signature: v1=hex( HMAC_SHA256( secret, X-Chatzy-Timestamp + "." + raw_body ) )
+```
+
+The signing secret is created the first time you save the webhook in **Integrations** > **WhatsApp** > **Webhook Setup** and shown once. For an existing integration, click **Generate signing secret**; **Rotate secret** replaces it at once. This secret is separate from the events webhook's.
+
+Compute the HMAC over the raw bytes you received, compare in constant time, and reject timestamps more than 5 minutes old. Code samples for Node.js, Python and PHP are on the [events webhook](/api-reference/whatsapp-crm-integration/events-webhook#verify-the-signature-optional) page and work unchanged here.
