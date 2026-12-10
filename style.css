@@ -2,6 +2,11 @@ a[href*='mintlify.com'] {
   display: none !important;
 }
 
+/* API pages: Mintlify omits the mb-14 guide pages get, so pagination sits flush */
+.api-playground-2-operation-page + #pagination {
+  margin-top: 3.5rem;
+}
+
 footer > div {
   padding: 2em !important;
 }
