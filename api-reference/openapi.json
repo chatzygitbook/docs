@@ -789,7 +789,7 @@
             "name": "token",
             "in": "query",
             "required": true,
-            "description": "**Temporary access token** used to authenticate the endpoint.\n\nThis token is obtained from the `/generate_secret` endpoint. `\n\nIf the token is missing or invalid, the server will respond with a `401 Unauthorized` error.",
+            "description": "**Temporary access token** used to authenticate the endpoint.\n\nThis token is obtained from the `/generate_secret` endpoint.\n\nA missing token returns `400`; an invalid or expired one returns `401 Unauthorized`.",
             "schema": {
               "type": "string",
               "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -798,27 +798,55 @@
           {
             "name": "chatbot_id",
             "in": "query",
-            "required": true,
-            "description": "UUID of the conversation AI Agent to which the message is sent.",
+            "required": false,
+            "description": "UUID of the conversational AI Agent the message is for. Send either `chatbot_id` or `flow_id`.",
             "schema": {
               "type": "string",
               "example": "51de6a36-5532-49c2-888e-46754ce102ba"
             }
           },
           {
+            "name": "flow_id",
+            "in": "query",
+            "required": false,
+            "description": "UUID of the flow the message is for, when the conversation runs on a flow instead of an agent. Send either `chatbot_id` or `flow_id`.",
+            "schema": {
+              "type": "string",
+              "example": "8a1f0c52-3c7e-4b9e-9d21-0f6a2b7c4e11"
+            }
+          },
+          {
             "name": "client_message_key",
             "in": "query",
-            "required": true,
-            "description": "Unique identifier (UUID) that groups multiple audio inputs under a single user message. This key is generated on the client side before sending audio and must be included in each `/stt` request. All audio transcriptions sharing the same client_message_key will later be mapped together with the finalized user message when sent to `/get-inference`.",
+            "required": false,
+            "description": "Unique identifier (UUID) that groups multiple audio inputs under a single user message. Generate it on the client before sending audio and include it in each `/stt` request for that message. All audio transcriptions sharing the same `client_message_key` are later mapped to the finalized user message sent to `/get-inference`.\n\nWhen it is sent, the recording is kept with the conversation and its transcription uses the agent owner's credits. Without it, only the text is returned.",
             "schema": {
               "type": "string",
               "example": "51de6a36-5532-49c2-888e-46754ce102ba"
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The recording, in any common audio format (webm, ogg, mp4/m4a, mp3, wav, flac). Keep it under 1 MB, about 4 minutes of compressed speech."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Transcription generated successfully.",
+            "description": "Transcription generated successfully. `transcript` is empty when no speech was heard.",
             "content": {
               "application/json": {
                 "schema": {
@@ -826,13 +854,28 @@
                   "properties": {
                     "transcript": {
                       "type": "string",
-                      "description": "Final transcription text of the provided audio input.",
-                      "example": "HELLO THERE\n"
+                      "description": "Text of the recording, in the language spoken.",
+                      "example": "How do I add a knowledge base to my agent?"
                     }
                   }
                 }
               }
             }
+          },
+          "400": {
+            "description": "Missing token, no file, neither `chatbot_id` nor `flow_id`, or a recording that could not be read. `detail` says which."
+          },
+          "401": {
+            "description": "The token is invalid or expired. Get a new one from `/generate_secret`."
+          },
+          "404": {
+            "description": "`client_message_key` was sent and the agent or flow does not exist."
+          },
+          "413": {
+            "description": "The recording is over 1 MB."
+          },
+          "500": {
+            "description": "Transcription failed. Try again."
           }
         }
       }
