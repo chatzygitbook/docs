@@ -819,7 +819,7 @@
             "name": "client_message_key",
             "in": "query",
             "required": false,
-            "description": "Unique identifier (UUID) that groups multiple audio inputs under a single user message. Generate it on the client before sending audio and include it in each `/stt` request for that message. All audio transcriptions sharing the same `client_message_key` are later mapped to the finalized user message sent to `/get-inference`.\n\nWhen it is sent, the recording is kept with the conversation and its transcription uses the agent owner's credits. Without it, only the text is returned.",
+            "description": "Unique identifier (UUID) that groups multiple audio inputs under a single user message. Generate it on the client before sending audio and include it in each `/stt` request for that message. All audio transcriptions sharing the same `client_message_key` are later mapped to the finalized user message sent to `/get-inference`.\n\nWhen it is sent, the recording is also kept with the conversation. Every transcription uses the agent owner's credits, with or without it.",
             "schema": {
               "type": "string",
               "example": "51de6a36-5532-49c2-888e-46754ce102ba"
@@ -869,7 +869,7 @@
             "description": "The token is invalid or expired. Get a new one from `/generate_secret`."
           },
           "404": {
-            "description": "`client_message_key` was sent and the agent or flow does not exist."
+            "description": "The agent or flow does not exist."
           },
           "413": {
             "description": "The recording is over 1 MB."
