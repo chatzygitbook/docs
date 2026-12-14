@@ -1,0 +1,71 @@
+---
+title: "Notion"
+description: "Train Chatzy AI agents on your Notion pages and databases. Read-only access, re-synced every night, for chat and voice agents."
+icon: "book-open"
+---
+
+Connect your Notion workspace and your AI agents can answer from the pages and databases your team already keeps up to date: help articles, policies, price lists, product catalogues and more.
+
+## What the agent reads
+
+| Notion item | What is used |
+| --- | --- |
+| **Page** | The full page in reading order: headings, paragraphs, lists, tables, toggles, callouts, quotes and code blocks. |
+| **Database** | Each row, built from its fields that hold readable values: title, text, number, select, multi-select, status, date, checkbox, URL, email, phone, formula, people and files. Relations and rollups are skipped. Up to the first **2,000 rows**. |
+
+- Each page is read on its own. **Sub-pages are not included** when you add a page: add every page the agent should know.
+- An agent can use up to **50** Notion pages and databases.
+- Notion text counts toward your plan's knowledge base character limit, like any other data source.
+- Notion works for both **Conversational AI agents** and **Voice AI agents**, on every plan.
+
+## Before you start
+
+- You need a Notion account with access to the pages you want to use.
+- Chatzy AI gets **read-only** access, and only to the pages you share with it on Notion's consent screen. It never edits, creates or deletes anything in Notion.
+
+## Connect Notion
+
+1. In Chatzy AI, open **Integrations** and click **Connect** on the **Notion** card. You can also start from an agent: **Data → Notion → Connect Notion**.
+2. Notion opens. Sign in if asked and pick the workspace.
+3. Choose the pages and databases Chatzy AI may read, then click **Allow access**.
+4. You are taken back to Chatzy AI, and the Notion card shows **Connected** with your workspace name.
+
+<Tip>
+  Share a top-level page in Notion and its sub-pages are shared with it, so they all appear in your list. You still add each one to the agent separately.
+</Tip>
+
+## Add Notion pages to an agent
+
+1. Open the agent and go to the **Data** tab, then **Notion**.
+2. Your shared pages and databases are listed. Use **Search your Notion pages** to find one by title.
+3. Click **Add** on each page or database the agent should learn from. Its size appears next to it; a very large database shows its size as, for example, *12,340+ chars* until the agent trains and the full size is counted.
+4. Click **Train** in the top-right corner. When training finishes, the agent answers from your Notion content.
+
+A page you need is missing from the list? Click **Share more pages** to open Notion again and share it with Chatzy AI.
+
+## Keeping the agent up to date
+
+Every night Chatzy AI checks your Notion pages for edits and retrains any agent whose Notion pages changed since it last trained. Agents with no Notion changes are left as they are.
+
+To use an edit straight away, click **Train** on the agent's **Data** tab.
+
+<Note>
+  Only the first 2,000 rows of a database are used. Split a larger database into smaller ones and add each to the agent.
+</Note>
+
+## Disconnect Notion
+
+Open **Integrations** and click **Disconnect** on the Notion card. Chatzy AI's access is revoked in Notion at once.
+
+Agents keep what they already learned from Notion, but those pages stop updating. Connect Notion again to resume, or remove the Notion sources from the agent's **Data** tab and retrain.
+
+You can also remove Chatzy AI from Notion's own settings (**Settings → Connections**), which has the same effect.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| A page doesn't appear in the list | It isn't shared with Chatzy AI. Click **Share more pages** and select it in Notion. |
+| *Notion refused the saved sign-in. Reconnect Notion in Integrations.* | Notion access ended, for example because Chatzy AI was removed in Notion. On an agent's **Data → Notion**, click **Share more pages** and allow access again, or **Disconnect** and **Connect** Notion on the Integrations page. |
+| A page added but the agent doesn't know its sub-pages | Sub-pages are separate. Add each one, then train. |
+| The agent gives an old answer after an edit | Wait for the nightly sync, or click **Train** to update now. |

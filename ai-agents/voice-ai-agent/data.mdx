@@ -12,6 +12,7 @@ Your bot learns from various data sources. The more relevant the data, the bette
 - **Website URLs:** Add a URL and let Chatzy extract useful content.
 - **FAQs:** Manually input question-answer pairs for precise responses.
 - **Google Drive:** Link a public folder with view-only access.
+- **Notion:** Connect your Notion workspace and pick the pages and databases to learn from.
 
 ---
 ### Website Data Options
@@ -70,6 +71,18 @@ This allows seamless training from existing documents stored in Google Drive.
 ---
 
 
+### Notion
+
+Train your agent on pages and databases from your Notion workspace.
+
+- Connect Notion once, then open **Notion** on this tab and click **Add** on the pages and databases the agent should use (up to **50**).
+- Pages are read in full; databases are read row by row (first **2,000** rows). Sub-pages must be added on their own.
+- Chatzy AI has read-only access to the pages you share, and re-syncs every night when they change.
+
+See the full guide: [Notion integration](/integrations/notion).
+
+---
+
 **🚀 Training Steps:**
 1. Upload or connect your data.
 2. Click **Train** in the top-right corner.
@@ -86,3 +99,4 @@ This allows seamless training from existing documents stored in Google Drive.
 | Website URL   | Link to be crawled for data | —             |
 | FAQ           | Q&A pairs for knowledge     | —             |
 | Google Drive  | Folder link with docs       | —             |
+| Notion        | Shared pages and databases  | 50 items, 2,000 rows each |

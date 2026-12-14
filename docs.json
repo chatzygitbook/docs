@@ -150,7 +150,8 @@
             "icon": "plug",
             "pages": [
               "integrations/ai-assistants",
-              "integrations/zapier"
+              "integrations/zapier",
+              "integrations/notion"
             ]
           },
           {

@@ -10,6 +10,7 @@ Your bot learns from various data sources. The more relevant the data, the bette
 - **Website URLs:** Add a URL and let Chatzy extract useful content.
 - **FAQs:** Manually input question-answer pairs for precise responses.
 - **Google Drive:** Link a public folder with view-only access.
+- **Notion:** Connect your Notion workspace and pick the pages and databases to learn from.
 - **Media:** Upload images, videos, and PDF documents to enrich your AI agent's knowledge.
 
 ---
@@ -73,6 +74,18 @@ All supported files inside the folder will be processed automatically.
 
 ---
 
+### Notion
+
+Train your agent on pages and databases from your Notion workspace.
+
+- Connect Notion once, then open **Notion** on this tab and click **Add** on the pages and databases the agent should use (up to **50**).
+- Pages are read in full; databases are read row by row (first **2,000** rows). Sub-pages must be added on their own.
+- Chatzy AI has read-only access to the pages you share, and re-syncs every night when they change.
+
+See the full guide: [Notion integration](/integrations/notion).
+
+---
+
 ### Media
 
 You can upload media files to provide additional visual and document context to your AI agent.
@@ -125,4 +138,5 @@ This is especially useful for websites or Google Drive folders whose content cha
 | Website | Crawl, Sitemap, Link, CSV URLs |
 | FAQ | Manual Q&A or CSV Import |
 | Google Drive | Public Google Docs & Sheets |
+| Notion | Shared pages and databases (50 per agent) |
 | Media | PNG, JPEG, MP4, PDF (30 files max) |
