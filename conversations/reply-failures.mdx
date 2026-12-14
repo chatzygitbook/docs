@@ -15,7 +15,7 @@ When an AI agent or flow can't answer a customer's message, Chatzy AI records wh
 | **Conversations** (Inbox) | A **Reply failed: \<reason\>** notice under the customer's message. Click it for the details. |
 | **Chat Logs** on the agent's or flow's Dashboard | The same notice, in the conversation view. |
 | **Website chat widget** | Your visitor sees only that the message failed. The reason, your credit balance and any provider error stay with your team. |
-| **API** | The full record, as [`error_data`](#for-developers-the-error_data-object) on the message. |
+| **API** | The full record, as [`error_data`](#for-developers-the-error_data-object) on the message, from `get_messages` and `get_contact_conversation_messages`. |
 
 Expand the notice to see:
 
@@ -100,7 +100,14 @@ A notice is also never added to a message that already got a reply. If the agent
 
 ## For Developers: the `error_data` Object
 
-The same record is stored on the customer's message as `error_data` and returned by [Get Messages for Contact](/api-reference/contact-conversations/get-messages-for-contact) when you call it with `grouped_conversations=false`. A failed reply is a message with `role: "user"` and `error_data.kind` equal to `"no_reply"`.
+The same record is stored on the customer's message as `error_data`. These API endpoints return it (both accept an [API key](/api-reference/api-keys/overview)):
+
+| Endpoint | Returns `error_data` |
+| :--- | :--- |
+| [`GET /get_messages`](/api-reference/api-keys/endpoints#get_messages) | On every message of the conversation. |
+| [`GET /get_contact_conversation_messages`](/api-reference/contact-conversations/get-messages-for-contact) | Only with `grouped_conversations=false`. The default grouped response leaves it out. |
+
+The website widget's message endpoint returns only a `reply_failed` flag, never the reason. A failed reply is a message with `role: "user"` and `error_data.kind` equal to `"no_reply"`.
 
 ```json
 {

@@ -54,6 +54,8 @@ Lists one agent's conversations (its chat logs), newest first.
 | --- | --- | --- |
 | `conversation_id` | uuid | **Required.** |
 
+Each message carries `error_data`. On a customer message whose `error_data.kind` is `no_reply`, it says why the AI agent or flow did not reply: see [Why a Reply Failed](/conversations/reply-failures#for-developers-the-error_data-object).
+
 ### get_contact_conversations
 
 `GET /get_contact_conversations` · needs `conversations` read
