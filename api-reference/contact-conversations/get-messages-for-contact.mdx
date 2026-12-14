@@ -7,3 +7,7 @@ openapi: get /get_contact_conversation_messages
 </Tip>
 
 Returns all conversations and messages for a given `contact_id`.
+
+<Note>
+  With `grouped_conversations=false`, each message also carries `error_data`. On a customer message whose `error_data.kind` is `no_reply`, it says why the AI agent or flow did not reply. See [Why a Reply Failed](/conversations/reply-failures#for-developers-the-error_data-object) for every reason code.
+</Note>

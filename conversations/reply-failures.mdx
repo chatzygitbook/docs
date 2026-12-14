@@ -1,0 +1,170 @@
+---
+title: "Why a Reply Failed"
+description: "What the Reply failed notice under a customer message means, every reason Chatzy AI records, and how to fix each one."
+icon: "message-square-warning"
+---
+
+When an AI agent or flow can't answer a customer's message, Chatzy AI records why on that message. You see it as a **Reply failed** notice under the customer's message, so you don't have to guess from a missing reply or contact support.
+
+---
+
+## Where You See It
+
+| Place | What it shows |
+| :--- | :--- |
+| **Conversations** (Inbox) | A **Reply failed: \<reason\>** notice under the customer's message. Click it for the details. |
+| **Chat Logs** on the agent's or flow's Dashboard | The same notice, in the conversation view. |
+| **Website chat widget** | Your visitor sees only that the message failed. The reason, your credit balance and any provider error stay with your team. |
+| **API** | The full record, as [`error_data`](#for-developers-the-error_data-object) on the message. |
+
+Expand the notice to see:
+
+* **What happened**, with the real numbers (for example credits used and the cost of one reply).
+* **What to do** to fix it.
+* **Facts** such as the reason code, when it was recorded, the model, your plan, or the flow step that failed.
+* The **provider's error message**, when there is one.
+* **Copy details**, which copies the whole record. Paste it when you contact Chatzy support.
+
+<Note>
+  A reason is recorded at the moment the reply fails. Messages from before this feature was released, and messages that failed for a reason not listed below, show no notice.
+</Note>
+
+---
+
+## Reasons and How to Fix Them
+
+Each notice is either a **warning** (amber: a plan or billing limit, nothing is broken) or an **error** (red: something went wrong while replying).
+
+### Plan and billing limits
+
+These are checked before the agent starts, so the message is saved but never sent to the model.
+
+| Notice | Reason code | Why it happens | What to do |
+| :--- | :--- | :--- | :--- |
+| **Out of Chat Credits** | `ai_credits_exhausted` | The account has fewer Chat Credits left than one reply on the agent's model costs. | Add Chat Credits or upgrade the plan in **Billing**. Messages that arrive after that are answered again; this one is not answered automatically. |
+| **Free plan message limit reached** | `message_limit_reached` | A Free plan account has used every message of its billing cycle. The notice gives the limit and the date it resets. | Upgrade to a paid plan in **Billing** to keep replying before the cycle resets. |
+
+<Tip>
+  **WhatsApp agents and Out of Chat Credits.** On WhatsApp, the unanswered message is also kept in **Deferred Messages**, and the notice says so. Once you add credits it is answered (automatically when auto-retry is on), as long as WhatsApp's 24-hour reply window is still open. The notice disappears when the reply goes out.
+</Tip>
+
+### Model provider errors
+
+The agent reached the AI model, and the model provider refused or didn't answer.
+
+| Notice | Reason code | Why it happens | What to do |
+| :--- | :--- | :--- | :--- |
+| **Model provider rejected the API key** | `model_auth_error` | The provider refused the key, or the key has no access to the model. | If the agent uses your own API key, check or replace it in the agent's settings. Otherwise share the details with Chatzy support. |
+| **Model provider rate limit hit** | `model_rate_limited` | Too many requests, or the key's quota or balance ran out. | Usually clears within minutes. With your own API key, raise its rate limit or add billing with the provider. |
+| **Model provider did not respond** | `model_unavailable` | The provider timed out, was unreachable or had a server error. | Usually temporary. If it keeps happening, switch the agent to another model. |
+| **Conversation too long for the model** | `context_too_long` | The prompt, knowledge and conversation together are larger than the model's context window. | Lower the agent's **Max tokens** or knowledge size, or switch to a model with a larger context window. |
+| **Model provider refused the request** | `content_policy` | The provider's safety filter blocked this turn. | Review the agent prompt and knowledge for content that may trigger it. |
+
+### Agent and flow errors
+
+| Notice | Reason code | Why it happens | What to do |
+| :--- | :--- | :--- | :--- |
+| **The agent ran into an error** | `agent_error` | The agent stopped for a reason that isn't one of the model errors above. | If it keeps happening, share the details with Chatzy support. |
+| **A code step in the flow failed** | `flow_code_error` | An [**Execute Code**](/ai-agents/flow-based-ai-agent/studio/execute) card raised an error. The notice names the step and shows the last line of the error. | Fix the code step it names and test the flow in the [Playground](/ai-agents/flow-based-ai-agent/playground). |
+| **The flow ran into an error** | `flow_error` | The flow stopped for any other reason. | If it keeps happening, share the details with Chatzy support. |
+
+---
+
+## When There Is No Notice
+
+A message without a reply doesn't always mean something failed. These are deliberate, so they are **not** flagged:
+
+* The conversation is assigned to a **human agent**, or it is **closed**.
+* A **Journey** handles the message, or no journey matched it.
+* The contact is **blocked**, or **frozen** after reaching the per-contact daily message limit on WhatsApp or LinkedIn.
+
+A notice is also never added to a message that already got a reply. If the agent answered part of the turn and then stopped, the partial reply is what you see.
+
+<Note>
+  **Agent replies that failed to send** are a different thing. When WhatsApp, Instagram, Messenger or LinkedIn refuses a reply the agent wrote, the error is shown on that reply (the agent's message), not under the customer's message.
+</Note>
+
+---
+
+## Coverage
+
+| Channel or agent | Plan and billing limits | Model, agent and flow errors |
+| :--- | :--- | :--- |
+| Website widget, Playground and API | Yes | Yes |
+| WhatsApp, Instagram, Messenger, Telegram and LinkedIn | Yes | Yes |
+| Flow-based agents | Free plan message limit | Code step and flow errors |
+| Voice agents (standard pipeline) | Not shown | Yes, on the caller's turn |
+| Voice agents (Speech-to-Speech) | Not shown | No |
+
+---
+
+## For Developers: the `error_data` Object
+
+The same record is stored on the customer's message as `error_data` and returned by [Get Messages for Contact](/api-reference/contact-conversations/get-messages-for-contact) when you call it with `grouped_conversations=false`. A failed reply is a message with `role: "user"` and `error_data.kind` equal to `"no_reply"`.
+
+```json
+{
+  "kind": "no_reply",
+  "reason": "ai_credits_exhausted",
+  "severity": "warning",
+  "title": "Out of Chat Credits",
+  "detail": "The agent did not reply because this account is out of Chat Credits: 1,000 of 1,000 used, and a reply on GPT-5.4-Mini 272K costs 1.",
+  "fix": "Add Chat Credits or upgrade the plan in Billing. Messages that arrive after that are answered again; this one is not answered automatically.",
+  "source": "whatsapp",
+  "at": "2026-12-14T09:30:12+00:00",
+  "context": {
+    "credits_used": 1000,
+    "credits_bought": 1000,
+    "credits_per_reply": 1,
+    "model": "GPT-5.4-Mini 272K",
+    "plan": "Starter"
+  }
+}
+```
+
+<ResponseField name="kind" type="string">
+  Always `no_reply`. Agent replies that failed to send carry the channel's own error instead, with no `kind`.
+</ResponseField>
+
+<ResponseField name="reason" type="string">
+  A stable code from the tables above. Branch on this, never on `title` or `detail`. New codes may be added, so treat an unknown one as a generic failure.
+</ResponseField>
+
+<ResponseField name="severity" type="string">
+  `warning` for plan and billing limits, `error` for everything else.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  The one-line heading shown in the notice.
+</ResponseField>
+
+<ResponseField name="detail" type="string">
+  What happened, in a sentence, with the real numbers. Wording may change.
+</ResponseField>
+
+<ResponseField name="fix" type="string">
+  What to do about it, in a sentence. Wording may change.
+</ResponseField>
+
+<ResponseField name="source" type="string">
+  Where it was recorded: `agent` or `flow` for errors while replying; for plan and billing limits, the conversation's type (for example `website`, `playground`, `whatsapp`).
+</ResponseField>
+
+<ResponseField name="at" type="string">
+  When it was recorded, ISO 8601 in UTC.
+</ResponseField>
+
+<ResponseField name="context" type="object">
+  The raw facts behind `detail`. Keys depend on the reason, and a key with no value is left out.
+
+  <Expandable title="keys by reason">
+    | Reason | Keys |
+    | :--- | :--- |
+    | `ai_credits_exhausted` | `credits_used`, `credits_bought`, `credits_per_reply`, `model`, `plan` |
+    | `message_limit_reached` | `plan`, `message_limit`, `cycle_resets_at` |
+    | `flow_code_error` | `node_name`, `node_id`, `card_id`, `error_message` |
+    | Model, `agent_error`, `flow_error` | `error_type`, `error_message` |
+
+    `error_message` is the provider's or the code's own error text. It is left out for internal errors (database, cache, cloud services), whose text is never stored; only `error_type` is kept for those.
+  </Expandable>
+</ResponseField>

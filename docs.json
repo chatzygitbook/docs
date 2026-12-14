@@ -231,7 +231,7 @@
           {
             "group": "Conversations",
             "icon": "messages-square",
-            "pages": ["conversations/overview"]
+            "pages": ["conversations/overview", "conversations/reply-failures"]
           },
           {
             "group": "Audience",

@@ -276,6 +276,63 @@
                                           "format": "date-time"
                                         },
                                         "message_order": { "type": "integer" },
+                                        "error_data": {
+                                          "type": "object",
+                                          "nullable": true,
+                                          "description": "Returned when `grouped_conversations=false`. On a customer message (`role: user`) with `kind: no_reply`, why the AI agent or flow did not reply; see [Why a Reply Failed](/conversations/reply-failures). On an agent reply, the channel's error when sending it failed.",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "enum": [
+                                                "no_reply"
+                                              ]
+                                            },
+                                            "reason": {
+                                              "type": "string",
+                                              "description": "Stable reason code. New codes may be added.",
+                                              "enum": [
+                                                "ai_credits_exhausted",
+                                                "message_limit_reached",
+                                                "model_auth_error",
+                                                "model_rate_limited",
+                                                "model_unavailable",
+                                                "context_too_long",
+                                                "content_policy",
+                                                "agent_error",
+                                                "flow_code_error",
+                                                "flow_error"
+                                              ]
+                                            },
+                                            "severity": {
+                                              "type": "string",
+                                              "enum": [
+                                                "warning",
+                                                "error"
+                                              ]
+                                            },
+                                            "title": {
+                                              "type": "string"
+                                            },
+                                            "detail": {
+                                              "type": "string"
+                                            },
+                                            "fix": {
+                                              "type": "string"
+                                            },
+                                            "source": {
+                                              "type": "string",
+                                              "description": "`agent`, `flow`, or the conversation type for plan and billing limits."
+                                            },
+                                            "at": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "context": {
+                                              "type": "object",
+                                              "description": "Raw facts behind `detail`; keys depend on `reason`."
+                                            }
+                                          }
+                                        },
                                         "wa_messages": {
                                           "type": "array",
                                           "items": {
