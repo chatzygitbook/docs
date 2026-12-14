@@ -1,0 +1,103 @@
+---
+title: "Live Audio Input"
+description: "Turn speech into text while the person is still speaking"
+icon: "mic"
+---
+
+`wss://backend-1.chatzy.ai/ws/stt`
+
+The live version of [Audio Input](/api-reference/conversational-ai-agent-interactions/audio-input). Open a WebSocket, send the recording as it is being made, and get the words back as they are spoken. The chat widget's microphone uses it.
+
+<Note>
+Call it from your server. Browsers can connect only from Chatzy AI's own pages, so connections from a page on your website are refused.
+</Note>
+
+## How it works
+
+1. Get a token from [`/generate_secret`](/api-reference/conversational-ai-agent-interactions/generate-temporary-token-for-sse).
+2. Connect, and send the start message as JSON text within 10 seconds.
+3. Send the audio as binary messages, in small chunks (about 250 ms each) and at the pace it is spoken.
+4. Send `{"type": "stop"}` when the person has finished.
+5. Read `partial` messages as they arrive, then one `done` message with the full text. The connection then closes.
+
+## Start message
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "chatbot_id": "51de6a36-5532-49c2-888e-46754ce102ba",
+  "client_message_key": "0b0f7c1e-8a5e-4c39-9f0e-2f1f6f0c7d11",
+  "mime_type": "audio/webm"
+}
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `token` | Yes | The temporary token from `/generate_secret`. |
+| `chatbot_id` or `flow_id` | One of them | The agent or flow the message is for. |
+| `client_message_key` | No | A UUID you generate for the user's message. When it is sent, the recording is kept with the conversation, as on [Audio Input](/api-reference/conversational-ai-agent-interactions/audio-input). |
+| `mime_type` | No | The recording's type, such as `audio/webm`. Used to store the recording. |
+
+The audio can be webm, ogg or mp4 (AAC). Raw audio without a container is not supported.
+
+## Messages you receive
+
+While the person speaks:
+
+```json
+{ "type": "partial", "final": "Hi, I would like", "interim": " to know your pri" }
+```
+
+- `final`: all the text so far that will not change.
+- `interim`: the words after it, which may still change. Replace it with every message.
+
+After you send `stop`:
+
+```json
+{ "type": "done", "transcript": "Hi, I would like to know your pricing plans." }
+```
+
+`transcript` is empty when no speech was heard.
+
+## Example
+
+```javascript Node.js
+import WebSocket from 'ws';
+
+// audioChunks: your recording as it is being made, as an async iterable of Buffers
+const transcribeLive = ({ token, chatbotId, audioChunks }) =>
+  new Promise((resolve, reject) => {
+    const ws = new WebSocket('wss://backend-1.chatzy.ai/ws/stt');
+
+    ws.on('open', async () => {
+      ws.send(JSON.stringify({ token, chatbot_id: chatbotId, mime_type: 'audio/webm' }));
+      for await (const chunk of audioChunks) ws.send(chunk);
+      ws.send(JSON.stringify({ type: 'stop' }));
+    });
+    ws.on('message', (data) => {
+      const message = JSON.parse(data);
+      if (message.type === 'partial') console.log(message.final + message.interim);
+      if (message.type === 'done') resolve(message.transcript);
+    });
+    ws.on('close', (code, reason) => reject(new Error(`${code} ${reason}`)));
+    ws.on('error', reject);
+  });
+```
+
+## When it closes without `done`
+
+Keep the whole recording until you receive `done`. If the connection closes first, send the recording to [Audio Input](/api-reference/conversational-ai-agent-interactions/audio-input) instead.
+
+| Close code | Meaning |
+| --- | --- |
+| `4401` | The token is missing, invalid or expired, or the start message was not valid JSON or came too late. Get a new token. |
+| `4404` | The agent or flow does not exist, or neither id was sent. |
+| `4429` | Too many live transcriptions are running right now. Use Audio Input for this recording. |
+| `4503` | Transcription failed. Use Audio Input for this recording. |
+
+## Limits and credits
+
+- One connection takes up to 2 minutes of audio and 4 MB. For longer recordings, use Audio Input.
+- Audio sent much faster than it was spoken can fail. If you already have the complete file, use Audio Input.
+- The agent owner is charged 0.6 Chat Credits per minute of audio. If you disconnect before `stop`, the audio transcribed so far is charged.
+- The language is detected automatically, across 60+ languages.

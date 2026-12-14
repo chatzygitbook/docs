@@ -316,6 +316,7 @@
                   "api-reference/conversational-ai-agent-interactions/get-stream-status",
                   "api-reference/conversational-ai-agent-interactions/generate-temporary-token-for-sse",
                   "api-reference/conversational-ai-agent-interactions/audio-input",
+                  "api-reference/conversational-ai-agent-interactions/live-audio-input",
                   "api-reference/conversational-ai-agent-interactions/get-followup-suggestions",
                   "api-reference/conversational-ai-agent-interactions/insert-nudge-message",
                   {
