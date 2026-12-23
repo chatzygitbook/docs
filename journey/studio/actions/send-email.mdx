@@ -4,122 +4,32 @@ icon: "envelope"
 iconType: "solid"
 ---
 
-The **Send Email** action allows your Journey to send emails automatically. You can either:
+The **Send Email** action lets your journey send emails automatically. Choose who the email comes from in the **Send from** list:
 
-- Use **Chatzy Email** (default)
-- Use **Your Own SMTP Server** (recommended for production)
+- **Chatzy AI email (shared)**, the default
+- One of your team's own senders
 
 <Frame>
-  <img src="/journey/studio/actions/send-email1.png" alt="Send Email action card" />
+  <img src="/journey/studio/actions/send-email1.png" alt="Send Email settings with the Send from list" className="rounded-lg" />
 </Frame>
 
 ---
-## Using Chatzy Email
 
-By default, emails are sent through Chatzy's email service.
+## Chatzy AI email (shared)
 
-This is the quickest way to start sending emails without configuring an email server.
+| | Enterprise | Other plans |
+|---|---|---|
+| Recipients | Up to 10 in **To** and 10 in **Cc** | Up to 3 in **To** and 3 in **Cc** |
+| Variables in **To** and **Cc** | Supported | Not supported. Use fixed addresses, or send from your own sender |
+| Daily limit | 500 emails | Depends on your plan, and is shown under the **To** field |
 
-> **Recommended:** Use Chatzy Email for sending notifications to your **internal team**, such as lead alerts, support notifications, escalation emails, or daily reports. Since recipient addresses must be fixed, it's best suited for internal communication rather than customer-facing emails.
+Emails beyond the daily limit wait until the next day, and the journey resumes then.
 
-### Limitations
-
-- Recipient email addresses must be **fixed values**.
-- Variables (such as `{{inbound_webhook.email}}`) are **not supported** in the **To** or **Cc** fields.
-- A daily sending limit applies.
-- Journeys that exceed the limit automatically resume the following day.
-
-> **Note:** If you need to send emails to customers or dynamic email addresses collected during a conversation, enable **Send from my own email server**.
----
-
-## Send from Your Own Email Server
-
-Enable **Send from my own email server** to use your own SMTP provider.
-
-<Frame>
-  <img src="/journey/studio/actions/send-email2.png" alt="Send Email action set to send through your own mail server" />
-</Frame>
-
-Using your own SMTP server provides several advantages:
-
-- Dynamic email addresses using variables
-- Better deliverability
-- Your own sender identity
-- No Chatzy sending limits
-- Full control over SPF, DKIM, and domain reputation
-
-Once enabled, configure the following fields:
-
-| Field | Description |
-|--------|-------------|
-| Host | SMTP server address |
-| Port | SMTP port |
-| Encryption | STARTTLS or SSL/TLS |
-| Username | SMTP username |
-| Password | SMTP password or App Password |
-| From Email | Sender email address |
-| From Name | Display name shown to recipients |
-
----
-## Gmail SMTP Setup
-
-<AccordionGroup>
-  <Accordion title="Configure Gmail SMTP">
-
-### Step 1
-
-Enable **2-Step Verification** on your Google account.
-https://myaccount.google.com/security
-
-### Step 2
-
-Generate an **App Password** from your Google Account.
-Head over to https://myaccount.google.com/u/1/apppasswords
-
-<Frame>
-  <img src="/journey/studio/actions/send-email-g1.png" alt="Google Account App passwords page, used to authorise sending" />
-</Frame>
-
-### Step 3
-Create an app-specific password
-
-### Step 4 
-Copy the generated password
-
-### Step 5
-
-Configure the SMTP settings:
-
-| Setting | Value |
-|---------|-------|
-| Host | `smtp.gmail.com` |
-| Port | `587` |
-| Encryption | `STARTTLS` |
-| Username | Your Gmail address |
-| Password | Your Google App Password |
-| From Email | Your Gmail address |
-| From Name | Your preferred sender name |
-
-### Step 6
-
-Save the configuration and test your Journey by sending an email.
-
-> **Note:** Gmail no longer supports regular account passwords for SMTP. You must use an **App Password** after enabling 2-Step Verification.
-
-  </Accordion>
-</AccordionGroup>
 ---
 
 ## Using Variables
 
-When **Send from my own email server** is enabled, variables are supported in:
-
-- To
-- Cc
-- Subject
-- Body
-
-Example:
+Use the **(x)** button to add variables to the **Subject** and **Body**. With your own sender, or on Enterprise, you can also use them in **To** and **Cc**.
 
 ```
 To:
@@ -129,34 +39,24 @@ Subject:
 Your Appointment is Confirmed
 
 Body:
-Hello {{name}},
+Hello {{contact.first_name}},
 
-Your appointment has been scheduled for {{appointment_date}} at {{appointment_time}}.
+Your appointment has been scheduled for {{inbound_webhook.appointment_date}}.
 ```
 
 ---
 
 ## Attachments
 
-The Send Email action supports:
+You can upload files or add them by URL.
 
-- Uploading files directly
-- Adding attachments using URLs
-
-Maximum attachment size: **25 MB**.
+- Each uploaded file can be up to **10 MB**.
+- All attachments together can be up to **25 MB**.
 
 ---
 
 ## Rich Email Support
 
-The email body supports HTML formatting.
+The email body supports HTML formatting, including headings, images, links, tables and styled text.
 
-You can create rich emails with:
-
-- Headings
-- Images
-- Links
-- Tables
-- Styled text
-
-Use **Preview** to verify the final email before publishing your Journey.
+Use **Preview** to check the email before you publish your journey.

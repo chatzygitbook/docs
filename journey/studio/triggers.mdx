@@ -5,7 +5,7 @@ The first step in creating a journey is selecting a **trigger**, which is the ev
 You can choose from several trigger options depending on your use case.
 
 <Frame>
-  <img src="/journey/studio/triggers/triggers.png" alt="Triggers Overview" className="rounded-lg" />
+  <img src="/journey/studio/triggers/triggers.png" alt="Add Trigger panel listing all triggers" className="rounded-lg" />
 </Frame>
 
 ---
@@ -66,6 +66,16 @@ To use the customer's name in your flow, reference it like this:
 
 ### Conversation-Based Trigger
 
+Choose a **Channel** and then the **Event** that starts the journey:
+
+- **Conversation Created**
+- **First conversation created for contact**
+- **Conversation Resumed**
+
+<Frame>
+  <img src="/journey/studio/triggers/conversation-trigger.png" alt="Conversation trigger settings with channel, event and conditions" className="rounded-lg" />
+</Frame>
+
 Trigger conditions allow you to fine-tune **when** a journey should run.  
 By enabling these filters, you can ensure your chatbot only responds to specific scenarios such as template replies, keywords, or exclusions.
 
@@ -73,7 +83,7 @@ By enabling these filters, you can ensure your chatbot only responds to specific
 
 #### Conversation Created in Response to a Template Message
 
-Available only on **WhatsApp**, this condition triggers a journey only when a customer replies to a specific template message you sent earlier.
+This condition triggers a journey only when a customer replies to a specific template message you sent earlier.
 
 **Example:**  
 You are running a nurture sequence with two templates: **Day 1** and **Day 3**.  
@@ -220,3 +230,21 @@ This trigger allows your business to:
 
 * **Answer Instantly**: Ensure every incoming WhatsApp call is handled immediately, 24/7.
 * **Automate Voice Tasks**: Use your Voice AI Agent to manage common call functions like appointment booking, qualification, or providing information through natural conversation.
+
+---
+
+### User comments on your Post/Reel
+
+Starts a journey when someone comments on your Instagram post or reel. Pair it with [Reply to Instagram Comments](/journey/studio/actions/reply-to-instagram-comments).
+
+---
+
+### Shopify - Abandoned Checkout
+
+Starts a journey when a checkout is abandoned on your Shopify store.
+
+---
+
+### Shopify - Order Paid
+
+Starts a journey when an order is paid on your Shopify store.

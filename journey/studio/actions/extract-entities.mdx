@@ -9,8 +9,8 @@ The **Extract Entities** action is a powerful tool that automatically pulls spec
 - **Conversation ID**: A unique identifier for the conversation from which data will be extracted. Using the `{{conversation_id}}` variable ensures that the current conversation's context is used.
 
 - **Entities**: This is where you define what information you want to extract from the user's conversation.
-  - **Entity name**: The name of the Entity that you want to extract  (e.g., `user_address`, `meeting_date`, `user_email`) this isn't a part work flow variables.
-  - **Entity format**: The expected format of the data to extract  such as `"Date"`, `"Email"`, `"Phone Number"`, or a custom-defined type.
+  - **Entity**: The name of what you want to extract (e.g., `pincode`, `appointment_date`, `intent`).
+  - **Description**: A plain description of what to extract, such as "6-digit Indian postal code".
 
 
 - **Storage**: Extracted entities are stored inside the journey’s workflow variables.  
@@ -20,9 +20,8 @@ The **Extract Entities** action is a powerful tool that automatically pulls spec
 
 > you can use extract-entities later in your flow as we’ll <br/>
 
-The Extracted entities are available in workflow variables and can be referenced using syntax.
-e.g.
+Use an extracted value in a later step like this:
 
-```python
-  updated_address = variables["extracted_entities"]["address"] 
-```  
+```text
+{{extracted_entities.pincode}}
+```

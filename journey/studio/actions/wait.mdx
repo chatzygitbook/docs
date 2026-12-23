@@ -8,7 +8,11 @@ The **Wait** action allows you to pause a journey for a specified amount of time
 ## Configuration Fields
 
 - **Wait**  
-  Defines the duration of the pause. Enter a number and select the unit (minutes, hours, or days).
+  Defines the duration of the pause. Enter a number and select the unit (seconds, minutes, hours, or days).
 
-- **Wait Until Specific Time of Day**  
-  Toggle option that allows you to hold the journey until a set time is reached. For example, you can configure the flow to wait until **9:00 AM the next day** before sending a message.
+- **Only continue during working hours**  
+  Turn this on to hold the journey until your working hours. Choose a **timezone**, a start time and an end time. If the wait ends outside these hours, the journey continues at the next start time.
+
+<Frame>
+  <img src="/journey/studio/actions/wait-working-hours.png" alt="Working hours settings with timezone, start time and end time" className="rounded-lg" />
+</Frame>
