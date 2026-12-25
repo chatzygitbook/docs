@@ -12,6 +12,8 @@ This returns a pre-signed URL **(valid for 5 minutes)** and associated form fiel
 
 **⚠️ Important**
 
+- Send the `chatbot_id` or `flow_id` of the agent the file is for. Requests without one are refused.
+- For an agent with **Signed-in visitors only** turned on, also send the visitor's access token as `Authorization: Bearer <token>`.
 - **File size limit: 2MB**
 - **Presigned URLs are valid for 5 minutes**
 
@@ -21,7 +23,7 @@ Example response:
 {
   "data": {
     "url": {
-      "url": "https://chatzy-kb-store.s3.us-east-1.amazonaws.com/",
+      "url": "https://chatzy-kb-store.s3.ap-south-1.amazonaws.com/",
       "fields": {
         "Content-Type": "application/pdf",
         "bucket": "chatzy-kb-store",
@@ -29,7 +31,7 @@ Example response:
         "X-Amz-Credential": "...",
         "X-Amz-Date": "20250821T075218Z",
         "X-Amz-Security-Token": "...",
-        "key": "icons/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a",
+        "key": "icons/chat-uploads/<agent id>/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a",
         "Policy": "...",
         "X-Amz-Signature": "..."
       }
@@ -40,7 +42,7 @@ Example response:
 
 2. **Upload the file**
 
-- Make a `POST` request to the returned url (`https://chatzy-kb-store.s3.us-east-1.amazonaws.com/`).
+- Make a `POST` request to the returned url (`https://chatzy-kb-store.s3.ap-south-1.amazonaws.com/`).
 - Send the provided fields and the file itself as `multipart form data`.
 - **If the upload succeeds, AWS S3 responds with HTTP 204 (No Content)**.
 - Any other response indicates an error, handle it accordingly.
@@ -62,7 +64,7 @@ Each document must contain:
 Format for `s3_url`:
 
 ```http
-https://chatzy-kb-store.s3.amazonaws.com{key}
+https://chatzy-kb-store.s3.amazonaws.com/{key}
 ```
 
 > 👆 Key here is the `key` field in above example response, you will get your own unique key in the response upon calling this endpoint: [`/generate_presigned_url_no_auth`](/api-reference/conversational-ai-agent-interactions/generate-presigned-url).
@@ -74,7 +76,7 @@ Example documents array:
   {
     "file_name": "document.pdf",
     "mime_type": "application/pdf",
-    "s3_url": "https://chatzy-kb-store.s3.amazonaws.com/icons/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a"
+    "s3_url": "https://chatzy-kb-store.s3.amazonaws.com/icons/chat-uploads/<agent id>/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a"
   }
 ]
 ```

@@ -954,6 +954,20 @@
             }
           },
           {
+            "name": "chatbot_id",
+            "in": "query",
+            "required": false,
+            "description": "ID of the AI agent the file is sent to. Send either `chatbot_id` or `flow_id`.",
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "flow_id",
+            "in": "query",
+            "required": false,
+            "description": "ID of the flow agent the file is sent to. Send either `chatbot_id` or `flow_id`.",
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
             "name": "public",
             "in": "query",
             "required": false,
@@ -982,7 +996,7 @@
                             "url": {
                               "type": "string",
                               "description": "S3 bucket upload endpoint URL",
-                              "example": "https://chatzy-kb-store.s3.us-east-1.amazonaws.com/"
+                              "example": "https://chatzy-kb-store.s3.ap-south-1.amazonaws.com/"
                             },
                             "fields": {
                               "type": "object",
