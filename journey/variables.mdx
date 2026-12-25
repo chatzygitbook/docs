@@ -15,7 +15,9 @@ Common contact variables include:
 {{contact.last_name}}
 {{contact.phone_number}}
 {{contact.email}}
-{{contact.instagram_id}}
+{{contact.instagram_username}}
+{{contact.iframe_user_id}}
+{{contact.tags}}
 ```
 
 These variables can be used to personalize messages or pass contact information to other actions.
@@ -132,6 +134,19 @@ These variables are useful when you want to use structured information extracted
 
 ---
 
+## Call Variables
+
+After an [Initiate Outbound Call](/journey/studio/actions/initiate-outbound-whatsapp-call) action, the call result is available in `call`:
+
+```text
+{{call.status}}
+{{call.answered}}
+{{call.duration_seconds}}
+{{call.recording_url}}
+```
+
+---
+
 ## Variables from Previous Journey Actions
 
 Some Journey actions can create or return values that can be used by subsequent actions.
@@ -154,13 +169,13 @@ The exact variables available depend on the actions configured in your Journey.
 
 The **Condition** action allows you to create logical branches in your Journey. It evaluates an expression and determines which path the Journey should follow.
 
-Unlike standard variable interpolation, Conditions use the following syntax to reference variables:
+When you insert a variable with the **(x)** button, the editor adds it in the `{{...}}` format:
 
 ```text
-variables["variable_name"]
+{{contact.first_name}}
 ```
 
-For example:
+The `variables["..."]` syntax also still works:
 
 ```text
 variables["lead_status"] == "Active"
@@ -187,8 +202,6 @@ variables["quantity"] >= 2
 Conditions can be combined with **Add Condition** to create multiple branches.
 
 The conditions are evaluated **from top to bottom**, and the Journey follows the branch whose condition is satisfied.
-
-> **Important:** The Condition action uses `variables["..."]` syntax. Do not use the `{{...}}` interpolation syntax when writing a Condition expression.
 
 ---
 

@@ -1,9 +1,9 @@
 ---
-title: "Initiate Outbound WhatsApp Call"
+title: "Initiate Outbound Call"
 ---
 
 
-The **Initiate Outbound WhatsApp Call** action allows your Journey to automatically trigger a phone call handled by a **Voice AI Agent**. This is useful for use cases like appointment reminders, lead callbacks, support follow-ups, and more.
+The **Initiate Outbound Call** action allows your Journey to automatically place a WhatsApp or phone call handled by a **Voice AI Agent**. This is useful for use cases like appointment reminders, lead callbacks, support follow-ups, and more.
 
 <Frame>
   <img src="/journey/studio/actions/initiate-outbound-whatsapp-call.png" alt="Initiate Outbound WhatsApp Call action for calling a contact" className="rounded-lg" />
@@ -13,7 +13,13 @@ The **Initiate Outbound WhatsApp Call** action allows your Journey to automatica
 
 ## Configuration Fields
 
-### **Phone Number**
+### **Channel**
+Choose **WhatsApp** or **Phone Call**.
+
+- **Select WABA** (WhatsApp): the WhatsApp Business Account to call from.
+- **From Phone Number** (Phone Call): the number to call from. Select more than one of your numbers to rotate calls between them.
+
+### **Phone Number to Call**
 This is the number the Voice AI Agent will call.
 
 Pass the number using Journey variables:
@@ -51,12 +57,27 @@ A CRM sends booking details via webhook:
 
 Your Journey contains this action:
 
-- Phone Number → `{{inbound_webhook.phone_number}}`
+- Channel → **Phone Call**
+- Phone Number to Call → `{{inbound_webhook.phone_number}}`
 - Voice AI Agent → **Appointment booking agent**
 
 The AI Agent calls the customer automatically to:
 - Confirm the appointment  
 - Reschedule if needed  
-- Capture additional info  
+- Capture additional info
 
 ---
+
+## Call Outcome
+
+The journey pauses at this step until the call ends. The result is saved in the `call` variable, which later steps can use.
+
+| Variable | Description |
+|---|---|
+| `{{call.status}}` | Outcome, for example `COMPLETED` or `NOT_ANSWERED: BUSY` |
+| `{{call.status_label}}` | Outcome in words, such as Line busy or Completed |
+| `{{call.answered}}` | `true` or `false` |
+| `{{call.duration_seconds}}` | Talk time in seconds |
+| `{{call.recording_url}}` | Link to the recording (answered calls only) |
+| `{{call.channel}}` | `phone_call` or `whatsapp` |
+| `{{call.conversation_id}}` | Conversation created by the call |
