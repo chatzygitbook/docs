@@ -27,4 +27,10 @@ Interact with the conversational AI agent using this **3-step process**:
   - `temp_token` (from `/get_inference` response or generated separately)
 - **Response**: Streams reply response chunks and control signals until the answer is complete.
 
-> **⚠️ Important**: This flow must be repeated for each new user message or session. The `temp_token` expires quickly (validity of `1 minute`) and cannot be reused.
+## Where to call it from
+
+All three steps work from a browser on any website, with no domain to register. Open the stream from the visitor's browser rather than through your server: `/get-response` allows 60 requests per minute per IP address (with short bursts above that) and answers `429` beyond it, so a single server would share one limit between all your visitors.
+
+If you would rather not build a chat screen, your chatbot can [hand visitors over](/channels/supported-channels/website#hand-over-from-your-own-chatbot) to the ready-made one.
+
+> **⚠️ Important**: This flow must be repeated for each new user message or session. Open the stream as soon as you have the `temp_token`, and use a new one for every message. It expires after `50 minutes`.

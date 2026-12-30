@@ -3,3 +3,5 @@ openapi: post /get_inference
 ---
 
 Sends a message from the user to the Conversational AI agent for processing.
+
+If the account has run out of Chat Credits or plan messages, a request with `conversation_type: "website"` returns `lead_capture: true` and no `temp_token`. Do not open the stream in that case; show a contact form or your own fallback message.

@@ -82,7 +82,27 @@ data: {"signal": "close_connection", "new_message_time": "2025-09-04T08:55:06.29
 data: [DONE]
 ```
 
-Example Implementation
+---
+
+## 5. Buttons and Links in a Reply
+
+An agent whose prompt uses buttons or link buttons writes them inside the reply text, wrapped in `<whatsapp_format>` tags on every channel. Wait for the closing tag before you render one, since a streamed reply delivers it in pieces. A reply can hold plain text and more than one block.
+
+Choices, to show as buttons. Send the tapped choice's `value` as the visitor's next message (a choice can also be a plain string):
+
+```txt
+<whatsapp_format>{"type": "interactive_button", "content": "How may we assist you today?", "choices": [{"value": "Raise Complaint", "text": "Raise Complaint"}, {"value": "Track Complaint", "text": "Track Complaint"}]}</whatsapp_format>
+```
+
+A link button:
+
+```txt
+<whatsapp_format>{"type": "cta_url", "text": "Pay your bill", "link": "https://example.com/pay"}</whatsapp_format>
+```
+
+---
+
+## Example Implementation
 
 ```js
 const displayNewMessageHandler = (id, message) => {
