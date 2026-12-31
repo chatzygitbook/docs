@@ -2,68 +2,20 @@
 openapi: get /get-response
 ---
 
-⚠️ This is a streaming endpoint using [Server-Sent Events (SSE)](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events).
+Streams the agent's reply as [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events). Use the `temp_token` from [`/get_inference`](/api-reference/conversational-ai-agent-interactions/send-message-to-conversational-ai-agent), and call it from any website or server.
 
-Opens a live SSE stream to receive real-time response messages from the conversational agent after sending a message.
+For a complete chat in JavaScript, React, Python and more, see [Build Your Own Chat](/api-reference/conversational-ai-agent-interactions/build-your-own-chat).
 
-Use the temporary token received from `/generate_secret` or `/get_inference` as applicable to authenticate the stream.
+## The reply
 
-The stream sends `event.data` messages that include control signals or agent-generated content.
-
----
-
-## 1. Connection Closing
-
-- `close_connection`/`[DONE]`: Indicates the normal end of the stream. The client **must close** the `EventSource` connection.
-
----
-
-## 2. Stream Continuation
-
-- `call_again`: Indicates a tool/function call occurred. You've to set your message loading state to true and new message chunks will be sent in the stream.
-
----
-
-## 3. Error / Restriction Signals
-
-These indicate problems or user restrictions. In all cases, the client must close the connection.
-
-- `no_message_found`: The agent was unable to generate a response as no user message corresponding to request found.
-- `close_connection_incomplete_content`: AI model exceeded its response context window.
-- `close_connection_incomplete_tool_calls`: Context overflow occurred while generating tool call arguments.
-- `close_connection_incomplete_request`: Context overflow occurred while generating response.
-- `__ERROR__: ....`: An error occurred while processing the request.
-- `[FROZEN]` / `[BLACKLISTED]`: User access restrictions triggered.
-
----
-
-## 4. AI Agent Response Content
-
-- JSON payloads: Contain AI Agent Response message content. When streaming is **ON you will receive message chunks**, and when streaming is **OFF you will get the full response in a single JSON payload**.
-
-**When Streaming is ON:**
+Each event has a piece of text in `content`. Add the pieces together in order. Pieces with the same `id` belong to the same message.
 
 ```txt
 id: 725e1f05-6142-467e-bdec-47862d50da79
-data: {"content": "How"}
+data: {"content": "How can"}
 
 id: 725e1f05-6142-467e-bdec-47862d50da79
-data: {"content": " can"}
-
-id: 725e1f05-6142-467e-bdec-47862d50da79
-data: {"content": " I"}
-
-id: 725e1f05-6142-467e-bdec-47862d50da79
-data: {"content": " assist"}
-
-id: 725e1f05-6142-467e-bdec-47862d50da79
-data: {"content": " you"}
-
-id: 725e1f05-6142-467e-bdec-47862d50da79
-data: {"content": " today"}
-
-id: 725e1f05-6142-467e-bdec-47862d50da79
-data: {"content": "?"}
+data: {"content": " I help?"}
 
 id: 725e1f05-6142-467e-bdec-47862d50da79
 data: {"signal": "close_connection", "new_message_time": "2025-09-04T08:55:06.298621", "new_message_id": "44cabb53-1253-46db-8c77-d36fa098773f"}
@@ -71,22 +23,45 @@ data: {"signal": "close_connection", "new_message_time": "2025-09-04T08:55:06.29
 data: [DONE]
 ```
 
-When Streaming is OFF:
+If streaming is off for the agent, the whole reply arrives in one `content` event.
 
-```txt
-id: 725e1f05-6142-467e-bdec-47862d50da79
-data: {"content": "How can I assist you today?"}
+## Signals
 
-data: {"signal": "close_connection", "new_message_time": "2025-09-04T08:55:06.298621", "new_message_id": "44cabb53-1253-46db-8c77-d36fa098773f"}
+An event with a `signal` is not part of the reply text.
 
-data: [DONE]
-```
+| Signal | What to do |
+| --- | --- |
+| `close_connection` | The reply is complete. Close the stream. |
+| `pre_func_call_message` | The agent is using a tool. Keep showing "typing". |
+| `call_again` | The tool has finished and more text follows. Keep the stream open. |
+| `close_connection_incomplete_content` | The reply was cut off at the model's length limit. Close the stream and show an error. |
+| `close_connection_incomplete_tool_calls` | A tool call was cut off at the model's length limit. Close the stream and show an error. |
+| `close_connection_incomplete_request` | The request was too long for the model. Close the stream and show an error. |
 
----
+Ignore any other signal.
 
-## 5. Buttons and Links in a Reply
+## Plain text events
 
-An agent whose prompt uses buttons or link buttons writes them inside the reply text, wrapped in `<whatsapp_format>` tags on every channel. Wait for the closing tag before you render one, since a streamed reply delivers it in pieces. A reply can hold plain text and more than one block.
+These are not JSON. Close the stream on each of them.
+
+| Event | Meaning |
+| --- | --- |
+| `[DONE]` | End of the stream. |
+| `no_message_found` | There is no visitor message waiting for a reply. |
+| `__ERROR__:<message>` | The reply failed. |
+| `[FROZEN]`, `[BLACKLISTED]` | This visitor is blocked from chatting for now. |
+
+## Good to know
+
+- Always close the stream yourself. An `EventSource` left open reconnects on its own.
+- A line starting with `: keep-alive` arrives every 15 seconds while the agent works. `EventSource` skips it; if you read the stream yourself, ignore lines that start with `:`.
+- A stream lasts 10 minutes at most.
+- If the connection drops, the reply is still written and saved. Use [Get Stream Status](/api-reference/conversational-ai-agent-interactions/get-stream-status) to pick it up.
+- Up to 60 streams a minute can be opened from one IP address, with a short burst above that. Beyond it you get `429`. If your server opens streams for all your visitors, they share this limit.
+
+## Buttons and links in a reply
+
+An agent whose prompt uses buttons writes them inside the reply text, wrapped in `<whatsapp_format>` tags on every channel. Wait for the closing tag before you render one, since it arrives in pieces. A reply can hold plain text and more than one block.
 
 Choices, to show as buttons. Send the tapped choice's `value` as the visitor's next message (a choice can also be a plain string):
 
@@ -100,83 +75,26 @@ A link button:
 <whatsapp_format>{"type": "cta_url", "text": "Pay your bill", "link": "https://example.com/pay"}</whatsapp_format>
 ```
 
----
-
-## Example Implementation
+## Example
 
 ```js
-const displayNewMessageHandler = (id, message) => {
-  setConversationMessages((prev) => {
-    // set your messages state here
-    const lastMessage = prev[prev.length - 1];
-    if (lastMessage.role === 'assistant' && lastMessage.id === id) {
-      // same id -> chunks of message is to be appended
-      // last message is assistant and has the same token -> chunks of message is to be appended
-      const updatedData = [...prev];
-      updatedData[prev.length - 1] = {
-        ...lastMessage,
-        content: lastMessage.content + message,
-      };
-      return updatedData;
-    } else {
-      // new assistant message
-      const newMessage = { role: 'assistant', content: message, time: new Date().toLocaleString('en-IN'), id: id };
-      return [...prev, newMessage];
-    }
-  });
-
-  // you have to save the conversationMessages to local storage or any other persistent storage, chatzy AI doesn't expose any API to fetch conversation history
-};
-
-const callSourceHandler = (token) => {
-  // token is the temp token retrieved by `/get_inference`
+function streamReply(token, { onText, onDone, onError }) {
   const source = new EventSource(`https://backend-1.chatzy.ai/get-response?token=${token}`);
-
-  source.onmessage = (event) => {
-    const id = event.lastEventId;
-
-    if (event.data === '[DONE]') {
-      // End of stream
-      source.close();
-    } else if (event.data === 'no_message_found') {
-      source.close();
-    } else if (['[FROZEN]', '[BLACKLISTED]'].includes(event.data)) {
-      source.close();
-    } else if (event.data.includes('__ERROR__')) {
-      const errorMessage = event.data.replace('__ERROR__:', '');
-      console.error('Error occurred while processing the request:', errorMessage);
-      source.close();
-    } else {
-      let dataObject;
-      try {
-        dataObject = JSON.parse(event.data);
-      } catch {
-        // console.error('Error parsing JSON data:', event.data);
-      }
-
-      if (dataObject?.content) {
-        displayNewMessageHandler(id, dataObject.content);
-      } else if (dataObject?.signal === 'close_connection') {
-        source.close();
-      } else if (dataObject?.signal === 'call_again') {
-        // Tool call executed
-        // show your message loading
-      } else if (dataObject?.signal === 'close_connection_incomplete_content') {
-        source.close();
-        // show error message to user
-      } else if (dataObject?.signal === 'close_connection_incomplete_tool_calls') {
-        source.close();
-        // show error message to user
-      } else if (dataObject?.signal === 'close_connection_incomplete_request') {
-        source.close();
-        // show error message to user
-      }
-    }
-  };
-
-  source.onerror = function (error) {
+  const finish = (callback, value) => {
     source.close();
-    console.error(`EventSource failed:`, error);
+    callback(value);
   };
-};
+
+  source.onmessage = ({ data }) => {
+    if (data === '[DONE]' || data === 'no_message_found') return finish(onDone);
+    if (data.startsWith('__ERROR__') || data === '[FROZEN]' || data === '[BLACKLISTED]') return finish(onError, data);
+
+    const event = JSON.parse(data);
+    if (event.content) onText(event.content);
+    else if (event.signal === 'close_connection') finish(onDone);
+    else if (event.signal?.startsWith('close_connection_incomplete')) finish(onError, event.signal);
+  };
+
+  source.onerror = () => finish(onError, 'Connection lost');
+}
 ```

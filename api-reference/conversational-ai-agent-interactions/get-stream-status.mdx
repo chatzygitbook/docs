@@ -2,69 +2,38 @@
 openapi: get /get_stream_status
 ---
 
-The `get_stream_status` API checks the current status of a streaming process (conversation streaming). This is useful for checking if the streaming process is still active and if a response is generated for the latest message **in case client disconnects** from the stream.
+Tells you how far the reply to the visitor's latest message has got. Use it when the visitor reloads the page or loses the connection while the agent is answering. The reply is still written and saved, so you only need to pick it up.
 
----
+Check `response_processing_status`:
 
-## Case 1: Stream not started yet
+| Value | Meaning | What to do |
+| --- | --- | --- |
+| `null` | The reply has not started. | Get a token from [`/generate_secret`](/api-reference/conversational-ai-agent-interactions/generate-temporary-token-for-sse) and open [`/get-response`](/api-reference/conversational-ai-agent-interactions/stream-conversation-ai-agent-response-sse). |
+| `processing` | The agent is writing the reply. | Keep showing "typing" and check again in 3 seconds. |
+| `completed` | The reply is saved. | Load it with [`/get_messages_for_conversation`](/api-reference/conversational-ai-agent-interactions/get-messages-for-conversation). |
 
-```js
-if (response_processing_status === null && stream_status === 'is_streaming') {
-  // code here
-}
-```
+If the visitor has not sent a message yet, `data` is empty and there is nothing to resume.
 
-- `stream_status` is "is_streaming" but `response_processing_status` is `null`.
-- Meaning: The message is sent for processing, but no response is being processed yet.
-- Action taken:
-  - API call to the `get_response` endpoint to get the response.
-  - Show message loading state.
-
-## Case 2: Stream initialized and processing
+## Example
 
 ```js
-else if (response_processing_status === 'processing' && stream_status === 'is_streaming') {
-    // code here
+const API = 'https://api.chatzy.ai';
+const get = async (path) => (await (await fetch(API + path)).json()).data;
+
+async function resumeReply(conversationId, { openStream, showMessages }) {
+  for (let tries = 0; tries < 40; tries++) {
+    const status = await get(`/get_stream_status?conversation_id=${conversationId}`);
+
+    if (!status.stream_status) return; // no message sent yet
+    if (status.response_processing_status === null) {
+      const { temp_token } = await get(`/generate_secret?conversation_id=${conversationId}`);
+      return openStream(temp_token);
+    }
+    if (status.response_processing_status !== 'processing') break;
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+
+  const { messages } = await get(`/get_messages_for_conversation?conversation_id=${conversationId}`);
+  showMessages(messages.reverse()); // newest first in the response
 }
 ```
-
-- `stream_status` is "is_streaming" and `response_processing_status` is "processing".
-- Meaning: The response is still being generated. No need to call `get_response` endpoint.
-- Action taken:
-
-  - Keeps showing the message loading state.
-  - Poll `/get_stream_status` endpoint until `MAX_TRIES` is reached or both (`stream_status` and `response_processing_status`) get `completed` whichever first:
-    - If retries (tries) are less than `MAX_TRIES`, increase the counter.
-    - If retries exceed `MAX_TRIES`, stop loading and stop polling.
-
-## Case 3: Stream is completed
-
-```js
-else if (response_processing_status === 'completed' && stream_status === 'completed') {
-    // assistant response generation completed
-    // code here
-}
-```
-
-- Both `stream_status` and `response_processing_status` are "completed".
-- Meaning: The AI Agent has finished generating the response.
-- Action taken:
-
-  - Call the `/get_messages_for_conversation` endpoint to get the latest messages and show them to the UI.
-
-- After processing:
-  - Turn off the message loading state
-  - Clear polling/interval loop
-
-## Case 4: Unknown / Other status
-
-```js
-else {
-  clearInterval(intervalId);
-}
-```
-
-- Any other situation that doesn't match the above cases.
-- Meaning: Something unexpected happened or no valid status.
-- Action taken:
-  - Stops checking by clearing the interval.

@@ -2,14 +2,16 @@
 openapi: get /init_conversation
 ---
 
-Retrieves a `conversation_id` for the session. Send `chatbot_id` for a Conversational AI agent, or `flow_id` for a Flow-based AI agent.
+Starts a conversation and returns its `conversation_id`. Send `chatbot_id` for a Conversational AI agent, or `flow_id` for a Flow-based AI agent. To get the ID, open the agent's menu (⋮) and choose **Copy Agent ID**.
 
-Get the ID from the agent's menu (⋮ / hamburger) > **Copy Agent ID**.
+The response also holds the greeting and conversation starters set in the agent's **Settings** > **Chat Widget** tab.
 
-This also returns introductory message if the chatbot is configured to do so. You can configure introductory messages in the **Chat Widget** tab of the **AI Agent Settings** page.
+<Frame>
+  <img src="/images/init_conversation_1.png" alt="Chat Widget tab with the introductory message, conversation starters and a live preview" />
+</Frame>
 
-![Chat Widget Tab](/images/init_conversation_1.png)
+Show them before the visitor writes. When a starter is tapped, show its `display_text` on the button and send its `content` as the visitor's message.
 
-This will be visible like this at the beginning of the conversation:
-
-![Chat widget showing the agent's introductory message and quick replies](/images/init_conversation_2.png)
+<Frame>
+  <img src="/images/init_conversation_2.png" alt="Chat window showing the greeting and two conversation starters" style={{ width: 'min(420px, 100%)' }} />
+</Frame>

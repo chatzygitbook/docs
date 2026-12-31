@@ -2,6 +2,7 @@
 openapi: post /get_inference
 ---
 
-Sends a message from the user to the Conversational AI agent for processing.
+Sends the visitor's message to a Conversational AI agent. Then open [`/get-response`](/api-reference/conversational-ai-agent-interactions/stream-conversation-ai-agent-response-sse) with the `temp_token` to stream the reply.
 
-If the account has run out of Chat Credits or plan messages, a request with `conversation_type: "website"` returns `lead_capture: true` and no `temp_token`. Do not open the stream in that case; show a contact form or your own fallback message.
+- **Out of Chat Credits or plan messages:** the response has `lead_capture: true` and no `temp_token`. Do not open the stream; show a contact form or your own message.
+- **Signed-in visitors only:** if this is on for the agent, also send the visitor's access token as `Authorization: Bearer <token>`.

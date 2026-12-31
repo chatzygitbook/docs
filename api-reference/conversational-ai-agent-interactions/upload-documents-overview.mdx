@@ -2,95 +2,74 @@
 title: Overview
 ---
 
-## To upload a document, the process involves two steps:
+Let visitors attach files to a message. Your server uploads the file to our storage, then sends its URL with the message.
 
-1. **Generate a pre-signed upload URL**
+<Frame>
+  <img src="/images/upload_documents_1.png" alt="Chat window with a PDF attached to the message" style={{ width: 'min(420px, 100%)' }} />
+</Frame>
 
-First, call the [`/generate_presigned_url_no_auth`](/api-reference/conversational-ai-agent-interactions/generate-presigned-url) endpoint.
+- PDF, PNG and JPEG, up to 2 MB each
+- Up to 5 files in one message
+- The agent must use a **Gemini** model. Other models do not see attached files.
+- Upload from your server. Browsers block the upload from other websites.
 
-This returns a pre-signed URL **(valid for 5 minutes)** and associated form fields including the `file_type` (MIME type).
+<Steps>
+  <Step title="Get an upload URL">
+    Call [`/generate_presigned_url_no_auth`](/api-reference/conversational-ai-agent-interactions/generate-presigned-url) with the file's type, the agent's ID and `public=1`. Without `public=1` the agent cannot open the file.
 
-**⚠️ Important**
+    If the agent has **Signed-in visitors only** turned on, also send the visitor's access token as `Authorization: Bearer <token>`.
 
-- Send the `chatbot_id` or `flow_id` of the agent the file is for. Requests without one are refused.
-- For an agent with **Signed-in visitors only** turned on, also send the visitor's access token as `Authorization: Bearer <token>`.
-- **File size limit: 2MB**
-- **Presigned URLs are valid for 5 minutes**
+  </Step>
+  <Step title="Upload the file">
+    Within 5 minutes, `POST` the returned `fields` and then the file to the returned `url` as form data. The `file` field must come last. Success is `204`.
+  </Step>
+  <Step title="Send it with the message">
+    Pass it in `documents` of [`/get_inference`](/api-reference/conversational-ai-agent-interactions/send-message-to-conversational-ai-agent). `s3_url` is `https://chatzy-kb-store.s3.amazonaws.com/` followed by the `key` from `fields`.
 
-Example response:
+    If the visitor wrote no text, send `Document(s) Attached` as the message `content`.
 
-```json
-{
-  "data": {
-    "url": {
-      "url": "https://chatzy-kb-store.s3.ap-south-1.amazonaws.com/",
-      "fields": {
-        "Content-Type": "application/pdf",
-        "bucket": "chatzy-kb-store",
-        "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
-        "X-Amz-Credential": "...",
-        "X-Amz-Date": "20250821T075218Z",
-        "X-Amz-Security-Token": "...",
-        "key": "icons/chat-uploads/<agent id>/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a",
-        "Policy": "...",
-        "X-Amz-Signature": "..."
-      }
-    }
-  }
+  </Step>
+</Steps>
+
+## Example
+
+For Node.js 20 or later. `file` is a [`File`](https://developer.mozilla.org/en-US/docs/Web/API/File), for example `new File([buffer], 'bill.pdf', { type: 'application/pdf' })`.
+
+```js
+const API = 'https://api.chatzy.ai';
+
+async function uploadFile(file, agentId) {
+  const query = new URLSearchParams({ chatbot_id: agentId, file_type: file.type, public: 1 });
+  const res = await fetch(`${API}/generate_presigned_url_no_auth?${query}`);
+  if (!res.ok) throw new Error('Could not get an upload URL');
+  const { url, fields } = (await res.json()).data.url;
+
+  const form = new FormData();
+  Object.entries(fields).forEach(([name, value]) => form.append(name, value));
+  form.append('file', file);
+  const upload = await fetch(url, { method: 'POST', body: form });
+  if (!upload.ok) throw new Error('Upload failed');
+
+  return {
+    file_name: file.name,
+    mime_type: file.type,
+    s3_url: `https://chatzy-kb-store.s3.amazonaws.com/${fields.key}`,
+  };
 }
 ```
 
-2. **Upload the file**
+Then send the message:
 
-- Make a `POST` request to the returned url (`https://chatzy-kb-store.s3.ap-south-1.amazonaws.com/`).
-- Send the provided fields and the file itself as `multipart form data`.
-- **If the upload succeeds, AWS S3 responds with HTTP 204 (No Content)**.
-- Any other response indicates an error, handle it accordingly.
-
-![Chat input uploading a document attachment](/images/upload_documents_1.png)
-
----
-
-## Using Uploaded Documents in [`/get_inference`](/api-reference/conversational-ai-agent-interactions/send-message-to-conversational-ai-agent)
-
-Once documents are uploaded, they should be passed as part of the documents field in the [`/get_inference`](/api-reference/conversational-ai-agent-interactions/send-message-to-conversational-ai-agent) API payload.
-
-Each document must contain:
-
-- `file_name` -> Original file name (e.g., "document.pdf")
-- `mime_type` -> File [MIME](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types) type (e.g., "application/pdf")
-- `s3_url` -> Built using the returned key from [`/generate_presigned_url_no_auth`](/api-reference/conversational-ai-agent-interactions/generate-presigned-url)
-
-Format for `s3_url`:
-
-```http
-https://chatzy-kb-store.s3.amazonaws.com/{key}
+```js
+await fetch(`${API}/get_inference`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    chatbot_id: agentId,
+    conversation_id: conversationId,
+    conversation_type: 'website',
+    messages: { role: 'user', content: 'What does this bill include?' },
+    documents: [await uploadFile(file, agentId)],
+  }),
+});
 ```
-
-> 👆 Key here is the `key` field in above example response, you will get your own unique key in the response upon calling this endpoint: [`/generate_presigned_url_no_auth`](/api-reference/conversational-ai-agent-interactions/generate-presigned-url).
-
-Example documents array:
-
-```json
-[
-  {
-    "file_name": "document.pdf",
-    "mime_type": "application/pdf",
-    "s3_url": "https://chatzy-kb-store.s3.amazonaws.com/icons/chat-uploads/<agent id>/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a"
-  }
-]
-```
-
-**⚠️ Important**
-
-- A **maximum of 5 files** can be attached in a single `/get_inference` request.
-- If the user sends only files (without message content), the request payload **must add a default `message` object** with content as following:
-
-```json
-{
-  "role": "user",
-  "content": "Document(s) Attached"
-}
-```
-
-If the user provides both message content and documents, then use the given message content along with the documents.

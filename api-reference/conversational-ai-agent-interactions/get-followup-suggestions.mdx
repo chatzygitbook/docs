@@ -1,3 +1,9 @@
 ---
 openapi: get /followup-suggestions
 ---
+
+Suggests questions the visitor could ask next, based on the conversation so far. Call it when a reply is complete and show the suggestions as buttons; send the tapped one as the visitor's next message.
+
+- Works with Conversational AI agents only.
+- Turn on **Show Followup Suggestions** in the agent's **Settings** > **Chat Widget** tab first, or this returns `403`.
+- Call it from your server. Browsers block it from other websites.

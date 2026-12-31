@@ -2,12 +2,18 @@
 openapi: post /stt
 ---
 
-Transcribes an audio input and returns a final transcription.
+Turns a recording into text. Send the text as the visitor's message with [`/get_inference`](/api-reference/conversational-ai-agent-interactions/send-message-to-conversational-ai-agent).
 
-To get the words while the person is still speaking, use [Live Audio Input](/api-reference/conversational-ai-agent-interactions/live-audio-input).
+- Get the `token` from [`/generate_secret`](/api-reference/conversational-ai-agent-interactions/generate-temporary-token-for-sse).
+- Call it from your server. Browsers block it from other websites.
+- To get the words while the visitor is still speaking, use [Live Audio Input](/api-reference/conversational-ai-agent-interactions/live-audio-input).
 
-![Chat widget recording an audio message](/images/audio_input_1.png)
+<Frame>
+  <img src="/images/audio_input_1.png" alt="Chat window showing the words while the visitor speaks" style={{ width: 'min(420px, 100%)' }} />
+</Frame>
 
-**Conversations View:**
+To keep the recording, send the same `client_message_key` here and in `/get_inference`. It then plays in **Conversations** beside its transcript, for visitors saved as a contact (send `user_id` with the message).
 
-![Conversations view showing received audio messages and their transcriptions](/images/audio_input_2.png)
+<Frame>
+  <img src="/images/audio_input_2.png" alt="A voice message with its player and transcript in Conversations" />
+</Frame>

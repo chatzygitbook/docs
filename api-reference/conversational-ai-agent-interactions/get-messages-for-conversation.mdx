@@ -2,6 +2,6 @@
 openapi: get /get_messages_for_conversation
 ---
 
-Returns paginated messages for a given conversation. This endpoint is useful for building a chat interface and fetch past conversation history based on the `conversation_id`.
+Returns the messages of a conversation, newest first. Use it to show earlier messages when a visitor comes back.
 
-You must have to save the `conversation_id` at the start of the conversation and use it in this endpoint to fetch messages for the conversation.
+Save the `conversation_id` when the conversation starts, for example in `localStorage`, and pass it here. To load older messages, pass `meta.next_cursor` as `before`; it is `null` on the last page.

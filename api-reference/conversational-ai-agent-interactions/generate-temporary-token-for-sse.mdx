@@ -2,6 +2,9 @@
 openapi: get /generate_secret
 ---
 
-This endpoint generates a temporary token to be used for streaming responses via the `/get-response` SSE endpoint.
+Returns a temporary token, valid for 50 minutes. You need it in two cases:
 
-This can be used when response from the `/get_stream_status` endpoint is `stream_status : is_streaming` and `response_processing_status: null` ([Case 1](/api-reference/conversational-ai-agent-interactions/get-stream-status#case-1%3A-stream-not-started-yet) in **Stream Status** section).
+- **To resume a reply** that has not started, when [`/get_stream_status`](/api-reference/conversational-ai-agent-interactions/get-stream-status) returns `response_processing_status: null`. Open [`/get-response`](/api-reference/conversational-ai-agent-interactions/stream-conversation-ai-agent-response-sse) with it. If no message is waiting for a reply, the stream sends `no_message_found` and ends.
+- **To send audio** to [`/stt`](/api-reference/conversational-ai-agent-interactions/audio-input) or [Live Audio Input](/api-reference/conversational-ai-agent-interactions/live-audio-input).
+
+After sending a message you do not need this endpoint: [`/get_inference`](/api-reference/conversational-ai-agent-interactions/send-message-to-conversational-ai-agent) already returns a token.

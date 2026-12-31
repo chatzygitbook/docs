@@ -410,14 +410,15 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "valid": { "type": "boolean" },
+                        "valid": { "type": "boolean", "description": "`false` when no agent has this ID.", "example": true },
                         "conversation_id": {
                           "type": "string",
                           "format": "uuid"
                         },
                         "introductory_message": {
                           "type": "object",
-                          "description": "Optional message shown at the beginning of the conversation.",
+                          "nullable": true,
+                          "description": "Greeting to show before the visitor writes, when `switch` is `true`. `null` when there is none, and always for a Flow-based AI agent.",
                           "properties": {
                             "switch": {
                               "type": "boolean",
@@ -425,9 +426,13 @@
                             },
                             "buttons": {
                               "type": "array",
-                              "description": "Optional list of buttons for conversation starters.",
+                              "description": "Conversation starters to show as buttons.",
                               "items": {
-                                "type": "string"
+                                "type": "object",
+                                "properties": {
+                                  "display_text": { "type": "string", "description": "Text on the button.", "example": "Our services" },
+                                  "content": { "type": "string", "description": "Message to send when it is tapped.", "example": "What services do you offer?" }
+                                }
                               }
                             },
                             "content": {
@@ -462,13 +467,13 @@
                   "chatbot_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "UUID of the chatbot to which the message is sent.",
+                    "description": "ID of the Conversational AI agent.",
                     "example": "51de6a36-5532-49c2-888e-46754ce102ba"
                   },
                   "conversation_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "UUID of the ongoing conversation.",
+                    "description": "The `conversation_id` from `/init_conversation`.",
                     "example": "96333140-53c3-4d1d-bbd1-edd150d46ea2"
                   },
                   "messages": {
@@ -491,8 +496,11 @@
                   },
                   "documents": {
                     "type": "array",
+                    "maxItems": 5,
+                    "description": "Files the visitor attached, up to 5. See [Document Upload](/api-reference/conversational-ai-agent-interactions/upload-documents-overview).",
                     "items": {
                       "type": "object",
+                      "required": ["file_name", "mime_type", "s3_url"],
                       "properties": {
                         "file_name": {
                           "type": "string",
@@ -506,34 +514,27 @@
                         },
                         "s3_url": {
                           "type": "string",
-                          "description": "URL of the document in S3.",
-                          "example": "https://s3.amazonaws.com/my-bucket/doc-1234"
+                          "description": "Public URL of the uploaded file.",
+                          "example": "https://chatzy-kb-store.s3.amazonaws.com/icons/chat-uploads/51de6a36-5532-49c2-888e-46754ce102ba/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a"
                         }
                       }
                     }
                   },
                   "conversation_type": {
                     "type": "string",
-                    "enum": ["whatsapp", "website", "instagram", "messenger"],
-                    "description": "Optional source channel of the conversation.",
-                    "example": "whatsapp"
-                  },
-                  "wa_message_ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Optional array of WhatsApp message IDs to link with this message.",
-                    "example": ["wamid.HBgMOTE4MjM3NTAyNjEwFQIA"]
+                    "enum": ["website"],
+                    "description": "Send `website` for a chat on your own site or app.",
+                    "example": "website"
                   },
                   "user_id": {
                     "type": "string",
-                    "description": "Optional unique identifier of the user (internal mapping). Passing this will create a new contact if it doesn't exist in Chatzy AI.",
+                    "maxLength": 500,
+                    "description": "Your own ID for the visitor. Every chat with this ID is saved to one contact, created on the first message.",
                     "example": "user-143242"
                   },
                   "client_message_key": {
                     "type": "string",
-                    "description": "Optional unique identifier (client_message_key) used to link multiple audio inputs to a single user message. Each client_message_key is unique per user message and is generated before the user sends a message.\n\nExample:\n- A client generates a client_message_key (e.g., 'msg_123').\n- The user records and sends audio inputs 2-3 times. Each audio input request is sent to the `/stt` endpoint along with the same client_message_key. The server transcribes each audio input.\n- When the user finalizes their message, the same client_message_key is included in the `/get-inference` request. This links all the audio inputs, in the order they were provided, to the finalized user message.\n\nThis ensures conversations can be reconstructed accurately by mapping the final user message to the sequence of audio inputs associated with it.",
+                    "description": "Optional unique identifier (client_message_key) used to link multiple audio inputs to a single user message. Each client_message_key is unique per user message and is generated before the user sends a message.\n\nExample:\n- A client generates a client_message_key (e.g., 'msg_123').\n- The user records and sends audio inputs 2-3 times. Each audio input request is sent to the `/stt` endpoint along with the same client_message_key. The server transcribes each audio input.\n- When the user finalizes their message, the same client_message_key is included in the `/get_inference` request. This links all the audio inputs, in the order they were provided, to the finalized user message.\n\nThis ensures conversations can be reconstructed accurately by mapping the final user message to the sequence of audio inputs associated with it.",
                     "example": "22bacb4e-43ff-41e2-9800-ac62f33104ec"
                   }
                 }
@@ -567,7 +568,13 @@
                         },
                         "temp_token": {
                           "type": "string",
+                          "description": "Token for `/get-response`, valid for 50 minutes. Absent when `lead_capture` is `true`.",
                           "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        },
+                        "lead_capture": {
+                          "type": "boolean",
+                          "description": "Only present, as `true`, when the account is out of Chat Credits or plan messages. There is no reply to stream.",
+                          "example": false
                         },
                         "user_message": {
                           "type": "object",
@@ -603,7 +610,7 @@
                           "description": "Only present for the first user message in a conversation."
                         }
                       },
-                      "required": ["msg", "temp_token", "user_message"]
+                      "required": ["user_message"]
                     }
                   }
                 }
@@ -722,7 +729,6 @@
     "/generate_secret": {
       "get": {
         "summary": "Generate Temporary Token for SSE",
-        "description": "Generates a temporary JWT token to be used for streaming responses via the `/get-response` SSE endpoint.",
         "tags": ["Conversational AI Agent Interactions"],
         "parameters": [
           {
@@ -733,7 +739,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Conversation ID to generate a temporary token for."
+            "description": "Conversation the token is for."
           }
         ],
         "responses": {
@@ -747,7 +753,7 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "temp_token": { "type": "string" }
+                        "temp_token": { "type": "string", "description": "Valid for 50 minutes.", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }
                       }
                     }
                   }
@@ -787,7 +793,7 @@
               "text/event-stream": {
                 "schema": {
                   "type": "string",
-                  "example": "data: {\"content\": \"How\"}\n\ndata: {\"content\": \" can\"}\n\ndata: {\"content\": \" I\"}\n\ndata: {\"content\": \" assist\"}\n\ndata: {\"content\": \" you\"}\n\ndata: {\"content\": \" today\"}\n\ndata: {\"content\": \"?\"}\n\ndata: close_connection\n\n"
+                  "example": "id: 725e1f05-6142-467e-bdec-47862d50da79\ndata: {\"content\": \"How\"}\n\nid: 725e1f05-6142-467e-bdec-47862d50da79\ndata: {\"content\": \" can I\"}\n\nid: 725e1f05-6142-467e-bdec-47862d50da79\ndata: {\"content\": \" help?\"}\n\nid: 725e1f05-6142-467e-bdec-47862d50da79\ndata: {\"signal\": \"close_connection\", \"new_message_time\": \"2025-09-04T08:55:06.298621\", \"new_message_id\": \"44cabb53-1253-46db-8c77-d36fa098773f\"}\n\ndata: [DONE]\n\n"
                 }
               }
             }
@@ -936,46 +942,51 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "messages": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "message_id": { "type": "string", "format": "uuid" },
-                          "conversation_id": { "type": "string", "format": "uuid" },
-                          "conversation_created_at": { "type": "string", "format": "date-time" },
-                          "content": { "type": "string", "nullable": true, "description": "Null only with `include_all=true` (e.g. an assistant turn that only called a tool)." },
-                          "role": { "type": "string", "description": "`user` or `assistant`; with `include_all=true` also `tool` and any other stored role." },
-                          "name": { "type": "string", "nullable": true },
-                          "tool_calls": { "type": "string", "nullable": true },
-                          "tool_call_id": { "type": "string", "nullable": true },
-                          "documents": { "type": "array", "nullable": true },
-                          "message_origin": { "type": "string", "nullable": true },
-                          "reply_failed": { "type": "boolean", "description": "True on a user message whose reply failed." },
-                          "created_at": { "type": "string", "format": "date-time" },
-                          "message_order": { "type": "integer" }
-                        },
-                        "required": ["message_id", "conversation_id", "conversation_created_at", "content", "role", "created_at", "message_order"]
-                      }
-                    },
-                    "meta": {
+                    "data": {
                       "type": "object",
                       "properties": {
-                        "page": { "type": "integer", "nullable": true, "description": "Null when paging with `before`.", "example": 1 },
-                        "page_size": { "type": "integer", "example": 20 },
-                        "offset": { "type": "integer", "nullable": true, "description": "Null when paging with `before`.", "example": 0 },
-                        "before": { "type": "string", "format": "uuid", "nullable": true },
-                        "next_cursor": { "type": "string", "format": "uuid", "nullable": true, "description": "Pass as `before` to get the next (older) page. Null on the last page." },
-                        "total": { "type": "integer", "description": "Messages matching the request (respects `include_all`).", "example": 49 },
-                        "total_pages": { "type": "integer", "example": 3 },
-                        "has_more": { "type": "boolean", "example": true },
-                        "include_all": { "type": "boolean", "example": false },
-                        "order": { "type": "string", "enum": ["desc"] }
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "message_id": { "type": "string", "format": "uuid" },
+                              "conversation_id": { "type": "string", "format": "uuid" },
+                              "conversation_created_at": { "type": "string", "format": "date-time" },
+                              "content": { "type": "string", "nullable": true, "description": "Null only with `include_all=true` (e.g. an assistant turn that only called a tool)." },
+                              "role": { "type": "string", "description": "`user` or `assistant`; with `include_all=true` also `tool` and any other stored role." },
+                              "name": { "type": "string", "nullable": true },
+                              "tool_calls": { "type": "string", "nullable": true },
+                              "tool_call_id": { "type": "string", "nullable": true },
+                              "documents": { "type": "array", "nullable": true },
+                              "message_origin": { "type": "string", "nullable": true },
+                              "reply_failed": { "type": "boolean", "description": "True on a user message whose reply failed." },
+                              "created_at": { "type": "string", "format": "date-time" },
+                              "message_order": { "type": "integer" }
+                            },
+                            "required": ["message_id", "conversation_id", "conversation_created_at", "content", "role", "created_at", "message_order"]
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "properties": {
+                            "page": { "type": "integer", "nullable": true, "description": "Null when paging with `before`.", "example": 1 },
+                            "page_size": { "type": "integer", "example": 20 },
+                            "offset": { "type": "integer", "nullable": true, "description": "Null when paging with `before`.", "example": 0 },
+                            "before": { "type": "string", "format": "uuid", "nullable": true },
+                            "next_cursor": { "type": "string", "format": "uuid", "nullable": true, "description": "Pass as `before` to get the next (older) page. Null on the last page." },
+                            "total": { "type": "integer", "description": "Messages matching the request (respects `include_all`).", "example": 49 },
+                            "total_pages": { "type": "integer", "example": 3 },
+                            "has_more": { "type": "boolean", "example": true },
+                            "include_all": { "type": "boolean", "example": false },
+                            "order": { "type": "string", "enum": ["desc"] }
+                          },
+                          "required": ["page", "page_size", "offset", "before", "next_cursor", "total", "total_pages", "has_more", "include_all", "order"]
+                        }
                       },
-                      "required": ["page", "page_size", "offset", "before", "next_cursor", "total", "total_pages", "has_more", "include_all", "order"]
+                      "required": ["messages", "meta"]
                     }
-                  },
-                  "required": ["messages", "meta"]
+                  }
                 }
               }
             }
@@ -1031,7 +1042,7 @@
             "name": "client_message_key",
             "in": "query",
             "required": false,
-            "description": "Unique identifier (UUID) that groups multiple audio inputs under a single user message. Generate it on the client before sending audio and include it in each `/stt` request for that message. All audio transcriptions sharing the same `client_message_key` are later mapped to the finalized user message sent to `/get-inference`.\n\nWhen it is sent, the recording is also kept with the conversation. Every transcription uses the agent owner's credits, with or without it.",
+            "description": "Unique identifier (UUID) that groups multiple audio inputs under a single user message. Generate it on the client before sending audio and include it in each `/stt` request for that message. All audio transcriptions sharing the same `client_message_key` are later mapped to the finalized user message sent to `/get_inference`.\n\nWhen it is sent, the recording is also kept with the conversation. Every transcription uses the agent owner's credits, with or without it.",
             "schema": {
               "type": "string",
               "example": "51de6a36-5532-49c2-888e-46754ce102ba"
@@ -1094,7 +1105,7 @@
     },
     "/generate_presigned_url_no_auth": {
       "get": {
-        "summary": "Generate Presigned URL for documents upload",
+        "summary": "Generate Presigned URL for Document Upload",
         "tags": ["Conversational AI Agent Interactions"],
         "parameters": [
           {
@@ -1126,7 +1137,7 @@
             "name": "public",
             "in": "query",
             "required": false,
-            "description": "Set to 1 if the uploaded file should be publicly available.",
+            "description": "Send `1` for a file you pass to `/get_inference`. Without it the file is private and the agent cannot open it.",
             "schema": {
               "type": "integer",
               "enum": [0, 1],
@@ -1185,7 +1196,7 @@
                                 "key": {
                                   "type": "string",
                                   "description": "S3 object key where the file will be stored",
-                                  "example": "icons/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a"
+                                  "example": "icons/chat-uploads/51de6a36-5532-49c2-888e-46754ce102ba/3fa1d79c-79d5-48b0-abcc-65ab4cd0073a"
                                 },
                                 "Policy": {
                                   "type": "string",
@@ -1250,9 +1261,14 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "message": {
-                      "type": "string",
-                      "example": "Nudge message inserted successfully"
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "example": "Nudge message inserted successfully"
+                        }
+                      }
                     }
                   }
                 }
@@ -1265,12 +1281,11 @@
     "/followup-suggestions": {
       "get": {
         "summary": "Get Followup Suggestions",
-        "description": "Get followup suggestions for the conversation.",
         "tags": ["Conversational AI Agent Interactions"],
         "servers": [
           {
             "url": "https://backend-1.chatzy.ai",
-            "description": "SSE Streaming Host"
+            "description": "Agent Host"
           }
         ],
         "parameters": [
@@ -1278,7 +1293,7 @@
             "name": "conversation_id",
             "in": "query",
             "required": true,
-            "description": "UUID of the conversation to fetch followup suggestions for.",
+            "description": "Conversation to suggest questions for.",
             "schema": {
               "type": "string",
               "example": "96333140-53c3-4d1d-bbd1-edd150d46ea2"
@@ -1288,10 +1303,10 @@
             "name": "suggestions_count",
             "in": "query",
             "required": false,
-            "description": "Number of followup suggestions to fetch (default 5, min 3, max 10).",
+            "description": "How many to return, 3 to 10.",
             "schema": {
               "type": "integer",
-              "default": 5,
+              "default": 3,
               "minimum": 3,
               "maximum": 10
             }
@@ -1300,14 +1315,19 @@
             "name": "model",
             "in": "query",
             "required": false,
-            "description": "Model to use for generating followup suggestions. Allowed values: gpt-4o-mini, gemini-2.5-flash-lite.",
+            "description": "Model that writes the suggestions.",
             "schema": {
               "type": "string",
+              "default": "gemini-2.5-flash-lite",
               "enum": ["gpt-4o-mini", "gemini-2.5-flash-lite"]
             }
           }
         ],
         "responses": {
+          "403": {
+            "description": "Follow-up suggestions are off for this agent.",
+            "content": { "application/json": { "example": {"error": "Follow-up suggestions are not enabled for this chatbot"} } }
+          },
           "200": {
             "description": "Followup suggestions returned successfully.",
             "content": {
@@ -1324,9 +1344,7 @@
                       "example": [
                         "Can you explain that in simpler terms?",
                         "What are the next steps I should take?",
-                        "Could you provide an example?",
-                        "How do I fix this issue?",
-                        "Can you summarize the main points?"
+                        "Could you provide an example?"
                       ]
                     }
                   },
@@ -1347,7 +1365,7 @@
             "name": "conversation_id",
             "in": "query",
             "required": true,
-            "description": "Conversation ID for which the stream status is to be checked.",
+            "description": "Conversation to check.",
             "schema": {
               "type": "string",
               "example": "96333140-53c3-4d1d-bbd1-edd150d46ea2"
@@ -1356,7 +1374,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Stream status and messages",
+            "description": "Status of the reply to the visitor's latest message. `data` is empty until the visitor sends a message.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1368,20 +1386,32 @@
                         "stream_status": {
                           "type": "string",
                           "enum": ["is_streaming", "completed"],
-                          "description": "Current stream status"
+                          "example": "completed",
+                          "description": "`is_streaming` only while a journey hands the visitor over to another agent, otherwise `completed`. Use `response_processing_status` to follow a reply."
                         },
                         "response_processing_status": {
                           "type": "string",
-                          "enum": ["processing", "completed"],
-                          "description": "Processing status of the assistant response"
+                          "nullable": true,
+                          "enum": ["processing", "completed", null],
+                          "example": "completed",
+                          "description": "`null`: not started. `processing`: being written. `completed`: saved."
                         },
                         "messages": {
                           "type": "array",
-                          "description": "Latest 10 messages in the conversation",
-                          "items": { "type": "object" }
+                          "description": "The latest 10 messages, oldest first. Only present when `stream_status` is `completed`.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "message_id": { "type": "string", "format": "uuid" },
+                              "role": { "type": "string", "example": "assistant" },
+                              "content": { "type": "string", "nullable": true, "example": "How can I help?" },
+                              "message_order": { "type": "integer", "example": 3 },
+                              "message_status": { "type": "string", "nullable": true },
+                              "created_at": { "type": "string", "format": "date-time" }
+                            }
+                          }
                         }
-                      },
-                      "required": ["stream_status", "response_processing_status", "messages"]
+                      }
                     }
                   },
                   "required": ["data"]
