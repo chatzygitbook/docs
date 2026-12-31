@@ -2,14 +2,18 @@
 title: Overview
 ---
 
-Interact with the conversational AI agent using this **3-step process**:
+Interact with the conversational AI agent using this **3-step process**. For ready-to-use code in your language, see [Build Your Own Chat](/api-reference/conversational-ai-agent-interactions/build-your-own-chat).
+
+<Note>
+A Flow-based AI agent takes `flow_id` instead of `chatbot_id`, and has its own calls for steps 2 and 3: [`/get_inference_flow`](/api-reference/conversational-ai-agent-interactions/send-message-to-flow-based-ai-agent) and [`/get-response-flow`](/api-reference/conversational-ai-agent-interactions/stream-flow-based-ai-agent-response-sse).
+</Note>
 
 ## 1. **Start Conversation** (`/init_conversation`)
 
 - **Purpose**: Create a new conversation session.
 - **Required**:
   - `chatbot_id` -> Get this from **Conversational AI Agents** > open your agent's menu (⋮ / hamburger) > **Copy Agent ID**.
-- **Response**: Returns a `conversation_id` (used in later steps) and a intorductory message (if enabled).
+- **Response**: Returns a `conversation_id` (used in later steps) and an introductory message (if enabled).
 
 ## 2. **Send Message** (`/get_inference`)
 

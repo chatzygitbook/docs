@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 440" font-family="Inter, 'Segoe UI', system-ui, sans-serif" fill="none">
+<defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0f0fff"/></marker>
+<marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#71717a"/></marker></defs>
+<text x="90" y="28" text-anchor="middle" font-size="16" font-weight="600" fill="#18181b">Your chat</text><path d="M90 44 V430" stroke="#d4d4d8" stroke-width="1.5"/><text x="350" y="28" text-anchor="middle" font-size="16" font-weight="600" fill="#18181b">api.chatzy.ai</text><path d="M350 44 V430" stroke="#d4d4d8" stroke-width="1.5"/><text x="610" y="28" text-anchor="middle" font-size="16" font-weight="600" fill="#18181b">backend-1.chatzy.ai</text><path d="M610 44 V430" stroke="#d4d4d8" stroke-width="1.5"/>
+<path d="M90 100 H348" stroke="#0f0fff" stroke-width="2" marker-end="url(#m)"/>
+<circle cx="90" cy="100" r="13" fill="#0f0fff"/><text x="90" y="105" text-anchor="middle" font-size="14" font-weight="600" fill="#ffffff">1</text>
+<text x="116" y="86" font-size="16" font-weight="600" fill="#18181b">Start a chat</text>
+<text x="116" y="123" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#71717a">agent id</text>
+<path d="M350 144 H94" stroke="#71717a" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#s)"/>
+<text x="116" y="165" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#18181b">conversation_id</text>
+<path d="M90 220 H348" stroke="#0f0fff" stroke-width="2" marker-end="url(#m)"/>
+<circle cx="90" cy="220" r="13" fill="#0f0fff"/><text x="90" y="225" text-anchor="middle" font-size="14" font-weight="600" fill="#ffffff">2</text>
+<text x="116" y="206" font-size="16" font-weight="600" fill="#18181b">Send the message</text>
+<text x="116" y="243" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#71717a">conversation_id, text</text>
+<path d="M350 264 H94" stroke="#71717a" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#s)"/>
+<text x="116" y="285" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#18181b">temp_token</text>
+<path d="M90 340 H608" stroke="#0f0fff" stroke-width="2" marker-end="url(#m)"/>
+<circle cx="90" cy="340" r="13" fill="#0f0fff"/><text x="90" y="345" text-anchor="middle" font-size="14" font-weight="600" fill="#ffffff">3</text>
+<text x="116" y="326" font-size="16" font-weight="600" fill="#18181b">Read the reply</text>
+<text x="116" y="363" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#71717a">temp_token</text>
+<path d="M610 384 H94" stroke="#71717a" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#s)"/>
+<text x="116" y="405" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#18181b">the reply, piece by piece</text>
+</svg>

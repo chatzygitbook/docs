@@ -1,0 +1,12 @@
+---
+openapi: post /get_inference_flow
+---
+
+Sends the visitor's message to a Flow-based AI agent.
+
+- **The first message starts the flow.** It is kept in the chat, but the flow replies with its first step instead of answering it.
+- **To answer a choice, send its `text`**, not its `value`. For a multiple choice question, join the texts with a comma and a space: `Red, Blue`.
+- Open the stream within 60 seconds, which is how long the `temp_token` lasts.
+- A flow that has finished takes no more messages. Start a new conversation instead.
+
+If the account is out of plan messages, this returns an error and no `temp_token`. Show your own fallback message.

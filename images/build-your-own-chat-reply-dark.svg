@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" font-family="Inter, 'Segoe UI', system-ui, sans-serif" fill="none">
+<defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#8f8fff"/></marker></defs>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#fafafa">What you receive</text><text x="412" y="30" font-size="16" font-weight="600" fill="#fafafa">What the visitor sees</text>
+<path d="M20 46 H680" stroke="#3f3f46" stroke-width="1.5"/>
+<text x="20" y="92" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#fafafa">data: {"content": "Your area has"}</text><text x="20" y="124" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#fafafa">data: {"content": " a planned outage."}</text><text x="20" y="196" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#fafafa">data: {"content": "&lt;whatsapp_format&gt;…"}</text><text x="20" y="268" font-size="14" font-family="ui-monospace, Consolas, Menlo, monospace" fill="#a1a1aa">data: [DONE]</text><path d="M352 104 C376 104 380 109 402 109" stroke="#8f8fff" stroke-width="2" marker-end="url(#m)"/><path d="M352 191 C376 191 380 191 402 191" stroke="#8f8fff" stroke-width="2" marker-end="url(#m)"/>
+<rect x="412" y="84" width="268" height="50" rx="16" fill="#27272a"/><text x="428" y="114" font-size="15" fill="#fafafa">Your area has a planned outage.</text>
+<rect x="412" y="172" width="130" height="38" rx="19" stroke="#8f8fff" stroke-width="1.5"/><text x="477.0" y="196" text-anchor="middle" font-size="15" fill="#8f8fff">Report a fault</text><rect x="552" y="172" width="128" height="38" rx="19" stroke="#8f8fff" stroke-width="1.5"/><text x="616.0" y="196" text-anchor="middle" font-size="15" fill="#8f8fff">Outage status</text>
+<text x="412" y="268" font-size="15" fill="#a1a1aa">Reply finished, input opens again</text>
+</svg>

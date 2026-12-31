@@ -303,9 +303,12 @@
                 "icon": "bot",
                 "pages": [
                   "api-reference/conversational-ai-agent-interactions/ai-agent-conversation-flow-overview",
+                  "api-reference/conversational-ai-agent-interactions/build-your-own-chat",
                   "api-reference/conversational-ai-agent-interactions/initialize-conversation",
                   "api-reference/conversational-ai-agent-interactions/send-message-to-conversational-ai-agent",
-                  "api-reference/conversational-ai-agent-interactions/stream-conversation-ai-agent-response-sse"
+                  "api-reference/conversational-ai-agent-interactions/stream-conversation-ai-agent-response-sse",
+                  "api-reference/conversational-ai-agent-interactions/send-message-to-flow-based-ai-agent",
+                  "api-reference/conversational-ai-agent-interactions/stream-flow-based-ai-agent-response-sse"
                 ]
               },
               {

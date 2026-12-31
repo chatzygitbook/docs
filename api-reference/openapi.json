@@ -381,12 +381,22 @@
           {
             "name": "chatbot_id",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uuid"
             },
-            "description": "UUID of the chatbot to initiate conversation with."
+            "description": "ID of a Conversational AI agent. Send this or `flow_id`."
+          },
+          {
+            "name": "flow_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID of a Flow-based AI agent. Send this or `chatbot_id`."
           }
         ],
         "responses": {
@@ -603,6 +613,112 @@
         }
       }
     },
+    "/get_inference_flow": {
+      "post": {
+        "summary": "Send Message to Flow-based AI Agent",
+        "tags": [
+          "Conversational AI Agent Interactions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "flow_id",
+                  "conversation_id",
+                  "messages"
+                ],
+                "properties": {
+                  "flow_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "ID of the Flow-based AI agent.",
+                    "example": "7c1d2f0e-3b7a-4c55-9a53-0d6f2f3a9b10"
+                  },
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The `conversation_id` from `/init_conversation`.",
+                    "example": "96333140-53c3-4d1d-bbd1-edd150d46ea2"
+                  },
+                  "messages": {
+                    "type": "object",
+                    "required": [
+                      "role",
+                      "content"
+                    ],
+                    "description": "The message to send to the AI agent.",
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "user"
+                        ],
+                        "description": "Role of the message sender. Only 'user' is allowed here.",
+                        "example": "user"
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "Text content of the user's message.",
+                        "example": "Hi, I'm looking to book a stay at Sunset Villa."
+                      }
+                    }
+                  },
+                  "conversation_type": {
+                    "type": "string",
+                    "enum": [
+                      "website"
+                    ],
+                    "description": "Send `website`, so the chat shows as a website conversation.",
+                    "example": "website"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "description": "Optional unique identifier of the user (internal mapping). Passing this will create a new contact if it doesn't exist in Chatzy AI.",
+                    "example": "user-143242"
+                  }
+                }
+              },
+              "example": {
+                "flow_id": "7c1d2f0e-3b7a-4c55-9a53-0d6f2f3a9b10",
+                "conversation_id": "96333140-53c3-4d1d-bbd1-edd150d46ea2",
+                "messages": {
+                  "role": "user",
+                  "content": "Raise a complaint"
+                },
+                "conversation_type": "website"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Message accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "temp_token": {
+                          "type": "string",
+                          "description": "Opens the reply stream. Valid for 60 seconds.",
+                          "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/generate_secret": {
       "get": {
         "summary": "Generate Temporary Token for SSE",
@@ -672,6 +788,45 @@
                 "schema": {
                   "type": "string",
                   "example": "data: {\"content\": \"How\"}\n\ndata: {\"content\": \" can\"}\n\ndata: {\"content\": \" I\"}\n\ndata: {\"content\": \" assist\"}\n\ndata: {\"content\": \" you\"}\n\ndata: {\"content\": \" today\"}\n\ndata: {\"content\": \"?\"}\n\ndata: close_connection\n\n"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/get-response-flow": {
+      "get": {
+        "summary": "Stream Flow-based AI Agent Response (SSE)",
+        "tags": [
+          "Conversational AI Agent Interactions"
+        ],
+        "servers": [
+          {
+            "url": "https://backend-1.chatzy.ai",
+            "description": "SSE Streaming Host"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "description": "The `temp_token` from `/get_inference_flow`. Valid for 60 seconds. A missing or expired token returns `401`.",
+            "schema": {
+              "type": "string",
+              "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE stream opened. Messages will be sent continuously as `text/event-stream`.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "example": "data: {\"capture_input\": {\"content\": \"What do you need?\", \"sub_type\": \"single_choice\", \"choices\": [{\"text\": \"Raise a complaint\", \"value\": \"complaint\"}]}}\n\ndata: close_connection\n\n"
                 }
               }
             }

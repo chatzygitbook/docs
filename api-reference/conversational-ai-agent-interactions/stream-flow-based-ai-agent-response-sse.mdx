@@ -1,0 +1,48 @@
+---
+openapi: get /get-response-flow
+---
+
+Opens a [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) stream with the flow's reply. Unlike a Conversational AI agent, a flow sends whole cards, and often several of them for one message.
+
+```txt
+data: {"show_message": {"content": "Welcome! I can help with your connection.", "card_content": null, "button_content": null, "document_content": null}}
+
+data: {"capture_input": {"content": "What do you need?", "sub_type": "single_choice", "choices": [{"text": "Raise a complaint", "value": "complaint"}, {"text": "Check status", "value": "status"}], "regex": null}}
+
+data: close_connection
+```
+
+## 1. Control messages
+
+| `data` | What to do |
+|---|---|
+| `close_connection` | The reply is complete and the flow waits for the visitor. **Close the stream**; it stays open otherwise. |
+| `close_conversation` | The flow has finished. Close the stream, and start a new conversation for the next message. |
+| `reply_pending` | More is coming. Keep showing that the agent is typing. |
+| `{"transfer_pending": true}` | The flow is passing the visitor to an AI agent through a Journey. The [ready-made chat](/channels/supported-channels/website) moves to that agent by itself, so use it for flows that do this. |
+| `no_message_found`, `[FROZEN]`, `[BLACKLISTED]` | No reply will come. Close the stream and show your fallback message. |
+
+A stream that ends without `close_connection` or `close_conversation` was cut off. Treat it as an error.
+
+## 2. Cards
+
+Every card is a JSON object with one key:
+
+| Key | Card |
+|---|---|
+| `show_message` | Something to show. The flow goes on by itself. |
+| `capture_input` | A question. The visitor's next message is the answer. |
+| `language_input` | Asks for the visitor's language. Works like a question with choices. |
+
+Any field can be `null` or missing:
+
+| Field | Meaning |
+|---|---|
+| `content` | The text to show. |
+| `choices` | `[{ text, value }]`. Show each `text` as a button, and send that `text` when it is tapped. |
+| `sub_type` | For a question: `raw_input`, `single_choice`, `dropdown`, `multiple_choice`, `image` or `location`. |
+| `button_content` | `{ text, link }`, a link button. |
+| `document_content` | `{ link, filename, caption }`, a file, image or video. |
+| `card_content` | Cards to show side by side: `[{ title, price, imgUrl, videoUrl, link, linkText }]`. |
+
+[Build Your Own Chat](/api-reference/conversational-ai-agent-interactions/build-your-own-chat) has code that reads all of this.

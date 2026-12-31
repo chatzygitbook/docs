@@ -33,7 +33,7 @@ The chat link (`https://app.chatzy.ai/chatbot-iframe/<AGENT_ID>` for Conversatio
 | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` | All | Recorded with the visit, so you can see where chats come from. The chat bubble reads them from your page's own address. |
 | `ref` or `referrer` | All | The referring page, recorded with the visit. Without it the browser's referrer is used. |
 | `squad_id` | Conversational | Set by the deploy page for a Squad; the chat starts with the Squad's starting member. |
-| `#message=` | Conversational | Sent as the visitor's message when the chat opens. Goes at the very end of the link. See [Hand over from your own chatbot](#hand-over-from-your-own-chatbot). |
+| `#message=` | Both | Sent as the visitor's message when the chat opens. Goes at the very end of the link. See [Hand over from your own chatbot](#hand-over-from-your-own-chatbot). |
 
 ### Link chats to your signed-in users
 
@@ -50,7 +50,7 @@ Without [Signed-in visitors only](/ai-agents/conversational-ai-agent/settings/ch
 
 ### Hand over from your own chatbot
 
-If your site already has a chatbot, it can pass a visitor to a Conversational AI agent or a Squad together with their question.
+If your site already has a chatbot, it can pass a visitor to any agent or Squad together with their question.
 
 1. On the deploy page, open **Already have a chatbot on your site?** and copy the code.
 2. Paste it where the chat should open. Nothing shows until your chatbot hands someone over.
@@ -60,7 +60,8 @@ If your site already has a chatbot, it can pass a visitor to a Conversational AI
 openChatzyAgent('No power at my house since morning. Consumer ID 100234');
 ```
 
-- The agent answers that message right away, so the visitor does not repeat themselves. Put anything the agent should know in it, such as a customer ID or the visitor's language.
+- A Conversational AI agent answers that message right away, so the visitor does not repeat themselves. Put anything the agent should know in it, such as a customer ID or the visitor's language.
+- A Flow-based AI agent keeps the message in the chat and starts at its first step. If the visitor is already partway through the flow, the message is taken as their next answer.
 - Closing the chat hides it, and the visitor is back in your chatbot. Calling the function again with a new question continues the same conversation.
 - The same question is sent once per browser tab, so reloading the page does not ask it twice.
 - The message follows a `#` in the link, so it is not sent to a server as part of the page address.
@@ -72,7 +73,7 @@ Sites with a Content Security Policy (CSP) or a network allowlist need to allow 
 | You use | Allow |
 |---|---|
 | Chat inside a page, or a hand-over | `frame-src https://app.chatzy.ai` |
-| Your own chat screen on the [API](/api-reference/conversational-ai-agent-interactions/ai-agent-conversation-flow-overview) | `connect-src https://api.chatzy.ai https://backend-1.chatzy.ai` |
+| Your own chat screen on the [API](/api-reference/conversational-ai-agent-interactions/build-your-own-chat) | `connect-src https://api.chatzy.ai https://backend-1.chatzy.ai` |
 | Voice input in the chat, if your site sends a `Permissions-Policy` header | `microphone=(self "https://app.chatzy.ai")` |
 
 If your policy blocks inline scripts, move the hand-over script into one of your own JavaScript files.

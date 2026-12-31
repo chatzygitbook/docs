@@ -1,0 +1,713 @@
+---
+title: "Build Your Own Chat"
+description: "Use your own chat screen or chatbot, with Chatzy AI answering behind it"
+icon: "code"
+---
+
+Three calls connect any chat screen to a Conversational AI agent or a Flow-based AI agent. They work from a browser on any website, with no API key and no domain to register.
+
+<Frame>
+  <img className="block dark:hidden" src="/images/build-your-own-chat-light.svg" alt="Your chat gets a conversation_id from api.chatzy.ai, sends the message there for a temp_token, then reads the reply from backend-1.chatzy.ai" />
+  <img className="hidden dark:block" src="/images/build-your-own-chat-dark.svg" alt="Your chat gets a conversation_id from api.chatzy.ai, sends the message there for a temp_token, then reads the reply from backend-1.chatzy.ai" />
+</Frame>
+
+Get the agent's ID from its menu (⋮) in the dashboard: **Copy Agent ID**. The calls differ only by agent type:
+
+| Step | Conversational AI agent | Flow-based AI agent |
+|---|---|---|
+| Agent ID goes in | `chatbot_id` | `flow_id` |
+| 1. Start a chat | [`GET /init_conversation`](/api-reference/conversational-ai-agent-interactions/initialize-conversation) | [`GET /init_conversation`](/api-reference/conversational-ai-agent-interactions/initialize-conversation) |
+| 2. Send the message | [`POST /get_inference`](/api-reference/conversational-ai-agent-interactions/send-message-to-conversational-ai-agent) | [`POST /get_inference_flow`](/api-reference/conversational-ai-agent-interactions/send-message-to-flow-based-ai-agent) |
+| 3. Read the reply | [`GET /get-response`](/api-reference/conversational-ai-agent-interactions/stream-conversation-ai-agent-response-sse) | [`GET /get-response-flow`](/api-reference/conversational-ai-agent-interactions/stream-flow-based-ai-agent-response-sse) |
+
+Do step 1 once per visitor, and steps 2 and 3 for every message.
+
+## On your website
+
+Save this file next to your page. It has no dependencies and handles both agent types, including buttons.
+
+```js chatzy.js
+const API = 'https://api.chatzy.ai';
+const STREAM = 'https://backend-1.chatzy.ai';
+
+// 1. Start a chat. agent is { chatbot_id } or { flow_id }. Keep the id for the whole chat.
+export async function startChat(agent) {
+  const res = await request(`${API}/init_conversation?${new URLSearchParams(agent)}`);
+  return (await res.json()).data.conversation_id;
+}
+
+export async function* sendMessage(agent, chatId, text) {
+  const isFlow = 'flow_id' in agent;
+
+  // 2. Send the message.
+  const res = await request(`${API}/${isFlow ? 'get_inference_flow' : 'get_inference'}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...agent,
+      conversation_id: chatId,
+      conversation_type: 'website',
+      messages: { role: 'user', content: text },
+    }),
+  });
+  const token = (await res.json()).data?.temp_token;
+  if (!token) throw new Error('Chatzy AI: no reply available');
+
+  // 3. Read the reply. Each yield is the whole reply so far: { text, buttons, ended }.
+  const stream = await request(`${STREAM}/${isFlow ? 'get-response-flow' : 'get-response'}?token=${token}`);
+  let raw = '';
+  let reply;
+  for await (const data of readEvents(stream)) {
+    if (data === 'close_conversation') yield { text: '', buttons: [], ...reply, ended: true };
+    if (['[DONE]', 'close_connection', 'close_conversation'].includes(data)) return;
+    if (data === 'reply_pending') continue;
+    if (!data.startsWith('{')) throw new Error(`Chatzy AI: ${data}`);
+
+    const event = JSON.parse(data);
+    if (isFlow) yield (reply = addCard(reply, event));
+    else if (event.content) yield (reply = toReply((raw += event.content)));
+  }
+  throw new Error('Chatzy AI: connection lost');
+}
+
+async function request(url, options) {
+  const res = await fetch(url, options);
+  if (!res.ok) throw new Error(`Chatzy AI: HTTP ${res.status}`);
+  return res;
+}
+
+async function* readEvents(res) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      const lines = (buffer + decoder.decode(value, { stream: true })).split('\n');
+      buffer = lines.pop();
+      for (const line of lines) if (line.startsWith('data: ')) yield line.slice(6);
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+}
+
+const isLink = (button) => button.label && /^https?:/.test(button.url);
+
+// AI agents write text; buttons come inside <whatsapp_format> tags.
+function toReply(raw) {
+  const buttons = [];
+  const text = raw
+    .replace(/<whatsapp_format>([\s\S]*?)<\/whatsapp_format>/g, (_, json) => {
+      try {
+        const { content = '', text, link, choices = [] } = JSON.parse(json);
+        buttons.push(...[{ label: text, url: link }].filter(isLink));
+        buttons.push(...choices.map((c) => ({ label: c.text ?? c, send: c.value ?? c })));
+        return content;
+      } catch {
+        return json;
+      }
+    })
+    .replace(/<(w|$)[\s\S]*/, '');
+  return { text: text.trim(), buttons };
+}
+
+// Flows send whole cards: messages, questions, menus, links and files.
+function addCard(reply = { text: '', buttons: [] }, event) {
+  const card = event.show_message ?? event.capture_input ?? event.language_input ?? event;
+  const slides = card.card_content ?? [];
+  const file = card.document_content;
+  const links = [
+    { label: card.button_content?.text, url: card.button_content?.link },
+    { label: file?.filename || file?.caption || 'Open file', url: file?.link },
+    ...slides.map((slide) => ({ label: slide.linkText || slide.title, url: slide.link })),
+  ];
+  const lines = [card.content, ...slides.flatMap((slide) => [slide.title, slide.price])];
+  return {
+    text: [reply.text, ...lines].filter(Boolean).join('\n\n'),
+    buttons: [...reply.buttons, ...links.filter(isLink), ...(card.choices ?? []).map((c) => ({ label: c.text, send: c.text }))],
+  };
+}
+```
+
+Then use it from your chat screen:
+
+<CodeGroup>
+
+```html HTML
+<div id="chat" style="white-space: pre-wrap"></div>
+<form id="form">
+  <input id="input" placeholder="Message" autocomplete="off">
+  <button id="send">Send</button>
+</form>
+
+<script type="module">
+  import { startChat, sendMessage } from './chatzy.js';
+
+  const AGENT = { chatbot_id: 'YOUR_AGENT_ID' }; // flow-based agent: { flow_id: 'YOUR_AGENT_ID' }
+  const [chat, form, input, sendButton] = ['chat', 'form', 'input', 'send'].map((id) => document.getElementById(id));
+  let chatId;
+
+  function addMessage(text) {
+    const message = document.createElement('p');
+    message.textContent = text;
+    chat.append(message);
+    return message;
+  }
+
+  function show(message, { text, buttons }) {
+    message.textContent = text;
+    for (const { label, url, send: answer } of buttons) {
+      const button = document.createElement('button');
+      button.textContent = label;
+      button.onclick = () => (url ? window.open(url, '_blank', 'noopener') : send(answer));
+      message.append(' ', button);
+    }
+  }
+
+  async function send(text) {
+    if (sendButton.disabled) return;
+    sendButton.disabled = true;
+    addMessage(text);
+    const message = addMessage('…');
+    try {
+      chatId ??= await startChat(AGENT);
+      for await (const reply of sendMessage(AGENT, chatId, text)) {
+        show(message, reply);
+        if (reply.ended) chatId = undefined;
+      }
+    } catch (error) {
+      console.error(error);
+      message.textContent = 'Sorry, I could not connect. Please try again.';
+    }
+    sendButton.disabled = false;
+  }
+
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    send(text);
+  };
+</script>
+```
+
+```jsx React
+import { useRef, useState } from 'react';
+import { startChat, sendMessage } from './chatzy.js';
+
+const AGENT = { chatbot_id: 'YOUR_AGENT_ID' }; // flow-based agent: { flow_id: 'YOUR_AGENT_ID' }
+
+export default function Chat() {
+  const [messages, setMessages] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const chatId = useRef();
+
+  async function send(text) {
+    setBusy(true);
+    const history = [...messages, { role: 'user', text }];
+    setMessages([...history, { role: 'agent', text: '…' }]);
+    try {
+      chatId.current ??= await startChat(AGENT);
+      for await (const reply of sendMessage(AGENT, chatId.current, text)) {
+        setMessages([...history, { role: 'agent', ...reply }]);
+        if (reply.ended) chatId.current = undefined;
+      }
+    } catch (error) {
+      console.error(error);
+      setMessages([...history, { role: 'agent', text: 'Sorry, I could not connect. Please try again.' }]);
+    }
+    setBusy(false);
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    const text = event.target.message.value.trim();
+    if (!text || busy) return;
+    event.target.reset();
+    send(text);
+  }
+
+  return (
+    <>
+      {messages.map(({ role, text, buttons = [] }, i) => (
+        <div key={i} className={role} style={{ whiteSpace: 'pre-wrap' }}>
+          {text}
+          {buttons.map(({ label, url, send: answer }, j) =>
+            url ? (
+              <a key={j} href={url} target="_blank" rel="noreferrer">{label}</a>
+            ) : (
+              <button key={j} disabled={busy} onClick={() => send(answer)}>{label}</button>
+            )
+          )}
+        </div>
+      ))}
+      <form onSubmit={submit}>
+        <input name="message" placeholder="Message" autoComplete="off" />
+        <button disabled={busy}>Send</button>
+      </form>
+    </>
+  );
+}
+```
+
+</CodeGroup>
+
+Each `reply` holds the whole reply so far, so replace the message on screen instead of adding to it:
+
+| Field | Meaning |
+|---|---|
+| `text` | The text to show. Show it as text, not as HTML. |
+| `buttons` | `{ label, send }`: when tapped, send `send` as the visitor's next message. `{ label, url }`: open the link. |
+| `ended` | `true` when a flow has finished. Start a new chat for the next message. |
+
+## Hand over from your own chatbot
+
+Keep your chatbot, and pass on only the questions it should not answer. Once a visitor is handed over, send their messages to `sendMessage` until they go back:
+
+```js
+import { startChat, sendMessage } from './chatzy.js';
+
+const AGENT = { chatbot_id: 'YOUR_AGENT_ID' };
+let chatId;
+
+async function onVisitorMessage(text) {
+  if (!chatId && !isPowerCut(text)) return myChatbot(text);
+
+  chatId ??= await startChat(AGENT);
+  for await (const reply of sendMessage(AGENT, chatId, text)) showReply(reply);
+}
+
+// Call this when the visitor returns to your chatbot
+function backToMyChatbot() {
+  chatId = undefined;
+}
+```
+
+`isPowerCut`, `myChatbot` and `showReply` are your own functions. The agent sees only what you send it, so include anything it should know in the first message, such as a customer ID.
+
+If you would rather not build a chat screen, [open the ready-made one](/channels/supported-channels/website#hand-over-from-your-own-chatbot) instead.
+
+## From your server or app
+
+The same three steps in other languages. Each sample prints the reply as it arrives.
+
+<CodeGroup>
+
+```python Python
+import json
+import requests
+
+API = "https://api.chatzy.ai"
+STREAM = "https://backend-1.chatzy.ai"
+AGENT = {"chatbot_id": "YOUR_AGENT_ID"}  # flow-based agent: {"flow_id": "YOUR_AGENT_ID"}
+IS_FLOW = "flow_id" in AGENT
+
+
+# 1. Start a chat. Keep the id for the whole chat.
+def start_chat():
+    res = requests.get(f"{API}/init_conversation", params=AGENT, timeout=30)
+    res.raise_for_status()
+    return res.json()["data"]["conversation_id"]
+
+
+def send_message(chat_id, text):
+    # 2. Send the message.
+    res = requests.post(
+        f"{API}/{'get_inference_flow' if IS_FLOW else 'get_inference'}",
+        json={
+            **AGENT,
+            "conversation_id": chat_id,
+            "conversation_type": "website",
+            "messages": {"role": "user", "content": text},
+        },
+        timeout=30,
+    )
+    res.raise_for_status()
+    token = res.json()["data"].get("temp_token")
+    if not token:
+        raise RuntimeError("No reply available")
+
+    # 3. Read the reply.
+    path = "get-response-flow" if IS_FLOW else "get-response"
+    with requests.get(f"{STREAM}/{path}", params={"token": token}, stream=True, timeout=60) as stream:
+        stream.raise_for_status()
+        for line in stream.iter_lines():
+            if not line.startswith(b"data: "):
+                continue
+            data = line[6:].decode()
+            if data in ("[DONE]", "close_connection", "close_conversation"):
+                return
+            if data == "reply_pending":
+                continue
+            if not data.startswith("{"):
+                raise RuntimeError(data)
+            event = json.loads(data)
+            if "signal" not in event:
+                yield event
+    raise RuntimeError("Connection lost")
+
+
+chat_id = start_chat()
+for event in send_message(chat_id, "There is no power at my house"):
+    print(event.get("content") or event, end="", flush=True)
+```
+
+```php PHP
+<?php
+const API = 'https://api.chatzy.ai';
+const STREAM = 'https://backend-1.chatzy.ai';
+const AGENT = ['chatbot_id' => 'YOUR_AGENT_ID']; // flow-based agent: ['flow_id' => 'YOUR_AGENT_ID']
+define('IS_FLOW', isset(AGENT['flow_id']));
+
+function request(string $url, ?array $body = null): array
+{
+    $curl = curl_init($url);
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FAILONERROR => true, CURLOPT_TIMEOUT => 30]);
+    if ($body) {
+        curl_setopt_array($curl, [CURLOPT_POSTFIELDS => json_encode($body), CURLOPT_HTTPHEADER => ['Content-Type: application/json']]);
+    }
+    $res = curl_exec($curl);
+    if ($res === false) {
+        throw new RuntimeException(curl_error($curl));
+    }
+    return json_decode($res, true)['data'];
+}
+
+// 1. Start a chat. Keep the id for the whole chat.
+function startChat(): string
+{
+    return request(API . '/init_conversation?' . http_build_query(AGENT))['conversation_id'];
+}
+
+function sendMessage(string $chatId, string $text, callable $onEvent): void
+{
+    // 2. Send the message.
+    $token = request(API . (IS_FLOW ? '/get_inference_flow' : '/get_inference'), AGENT + [
+        'conversation_id' => $chatId,
+        'conversation_type' => 'website',
+        'messages' => ['role' => 'user', 'content' => $text],
+    ])['temp_token'] ?? throw new RuntimeException('No reply available');
+
+    // 3. Read the reply. Returning 0 from the callback closes the stream.
+    $buffer = '';
+    $end = null;
+    $curl = curl_init(STREAM . (IS_FLOW ? '/get-response-flow' : '/get-response') . "?token=$token");
+    curl_setopt_array($curl, [CURLOPT_FAILONERROR => true, CURLOPT_WRITEFUNCTION => function ($curl, $chunk) use (&$buffer, &$end, $onEvent) {
+        $lines = explode("\n", $buffer . $chunk);
+        $buffer = array_pop($lines);
+        foreach ($lines as $line) {
+            if (!str_starts_with($line, 'data: ')) continue;
+            $data = substr($line, 6);
+            if ($data === 'reply_pending') continue;
+            if ($data[0] !== '{') {
+                $end = $data;
+                return 0;
+            }
+            $event = json_decode($data, true);
+            if (!isset($event['signal'])) $onEvent($event);
+        }
+        return strlen($chunk);
+    }]);
+    curl_exec($curl);
+    if (!in_array($end, ['[DONE]', 'close_connection', 'close_conversation'])) {
+        throw new RuntimeException($end ?? (curl_error($curl) ?: 'Connection lost'));
+    }
+}
+
+$chatId = startChat();
+sendMessage($chatId, 'There is no power at my house', function (array $event) {
+    echo $event['content'] ?? json_encode($event, JSON_UNESCAPED_UNICODE);
+});
+```
+
+```java Java
+// Java 17+, with com.fasterxml.jackson.core:jackson-databind
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.util.Map;
+import java.util.function.Consumer;
+
+public class Chat {
+    static final String API = "https://api.chatzy.ai";
+    static final String STREAM = "https://backend-1.chatzy.ai";
+    static final String AGENT_KEY = "chatbot_id"; // flow-based agent: "flow_id"
+    static final String AGENT_ID = "YOUR_AGENT_ID";
+    static final boolean IS_FLOW = AGENT_KEY.equals("flow_id");
+
+    static final HttpClient http = HttpClient.newHttpClient();
+    static final ObjectMapper json = new ObjectMapper();
+
+    static JsonNode request(HttpRequest.Builder request) throws Exception {
+        var res = http.send(request.build(), BodyHandlers.ofString());
+        if (res.statusCode() != 200) throw new RuntimeException("HTTP " + res.statusCode());
+        return json.readTree(res.body()).path("data");
+    }
+
+    // 1. Start a chat. Keep the id for the whole chat.
+    static String startChat() throws Exception {
+        var url = API + "/init_conversation?" + AGENT_KEY + "=" + AGENT_ID;
+        return request(HttpRequest.newBuilder(URI.create(url))).get("conversation_id").asText();
+    }
+
+    static void sendMessage(String chatId, String text, Consumer<JsonNode> onEvent) throws Exception {
+        // 2. Send the message.
+        var body = json.writeValueAsString(Map.of(
+            AGENT_KEY, AGENT_ID,
+            "conversation_id", chatId,
+            "conversation_type", "website",
+            "messages", Map.of("role", "user", "content", text)));
+        var token = request(HttpRequest.newBuilder(URI.create(API + (IS_FLOW ? "/get_inference_flow" : "/get_inference")))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body))).path("temp_token").asText();
+        if (token.isEmpty()) throw new RuntimeException("No reply available");
+
+        // 3. Read the reply.
+        var url = STREAM + (IS_FLOW ? "/get-response-flow" : "/get-response") + "?token=" + token;
+        var res = http.send(HttpRequest.newBuilder(URI.create(url)).build(), BodyHandlers.ofLines());
+        try (var lines = res.body()) {
+            if (res.statusCode() != 200) throw new RuntimeException("HTTP " + res.statusCode());
+            for (var line : (Iterable<String>) lines::iterator) {
+                if (!line.startsWith("data: ")) continue;
+                var data = line.substring(6);
+                if (data.equals("[DONE]") || data.equals("close_connection") || data.equals("close_conversation")) return;
+                if (data.equals("reply_pending")) continue;
+                if (!data.startsWith("{")) throw new RuntimeException(data);
+                var event = json.readTree(data);
+                if (!event.has("signal")) onEvent.accept(event);
+            }
+        }
+        throw new RuntimeException("Connection lost");
+    }
+
+    public static void main(String[] args) throws Exception {
+        var chatId = startChat();
+        sendMessage(chatId, "There is no power at my house",
+            event -> System.out.print(event.has("content") ? event.get("content").asText() : event));
+    }
+}
+```
+
+```csharp C#
+// .NET 8+
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+
+const string Api = "https://api.chatzy.ai";
+const string Stream = "https://backend-1.chatzy.ai";
+const string AgentKey = "chatbot_id"; // flow-based agent: "flow_id"
+const string AgentId = "YOUR_AGENT_ID";
+var isFlow = AgentKey == "flow_id";
+var http = new HttpClient();
+
+// 1. Start a chat. Keep the id for the whole chat.
+async Task<string> StartChat()
+{
+    var res = await http.GetFromJsonAsync<JsonNode>($"{Api}/init_conversation?{AgentKey}={AgentId}");
+    return (string)res!["data"]!["conversation_id"]!;
+}
+
+async IAsyncEnumerable<JsonNode> SendMessage(string chatId, string text)
+{
+    // 2. Send the message.
+    var res = await http.PostAsJsonAsync($"{Api}/{(isFlow ? "get_inference_flow" : "get_inference")}", new JsonObject
+    {
+        [AgentKey] = AgentId,
+        ["conversation_id"] = chatId,
+        ["conversation_type"] = "website",
+        ["messages"] = new JsonObject { ["role"] = "user", ["content"] = text },
+    });
+    res.EnsureSuccessStatusCode();
+    var token = (string?)(await res.Content.ReadFromJsonAsync<JsonNode>())!["data"]!["temp_token"]
+        ?? throw new Exception("No reply available");
+
+    // 3. Read the reply.
+    using var stream = await http.GetStreamAsync($"{Stream}/{(isFlow ? "get-response-flow" : "get-response")}?token={token}");
+    using var reader = new StreamReader(stream);
+    while (await reader.ReadLineAsync() is { } line)
+    {
+        if (!line.StartsWith("data: ")) continue;
+        var data = line[6..];
+        if (data is "[DONE]" or "close_connection" or "close_conversation") yield break;
+        if (data == "reply_pending") continue;
+        if (!data.StartsWith('{')) throw new Exception(data);
+        var item = JsonNode.Parse(data)!;
+        if (item["signal"] is null) yield return item;
+    }
+    throw new Exception("Connection lost");
+}
+
+var chatId = await StartChat();
+await foreach (var item in SendMessage(chatId, "There is no power at my house"))
+    Console.Write((string?)item["content"] ?? item.ToJsonString());
+```
+
+```go Go
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+)
+
+const (
+	api      = "https://api.chatzy.ai"
+	stream   = "https://backend-1.chatzy.ai"
+	agentKey = "chatbot_id" // flow-based agent: "flow_id"
+	agentID  = "YOUR_AGENT_ID"
+	isFlow   = agentKey == "flow_id"
+)
+
+type result struct {
+	Data struct {
+		ConversationID string `json:"conversation_id"`
+		TempToken      string `json:"temp_token"`
+	} `json:"data"`
+}
+
+func read(res *http.Response, err error) (result, error) {
+	var out result
+	if err != nil {
+		return out, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return out, errors.New(res.Status)
+	}
+	return out, json.NewDecoder(res.Body).Decode(&out)
+}
+
+// 1. Start a chat. Keep the id for the whole chat.
+func startChat() (string, error) {
+	out, err := read(http.Get(api + "/init_conversation?" + agentKey + "=" + agentID))
+	return out.Data.ConversationID, err
+}
+
+func sendMessage(chatID, text string, onEvent func(map[string]any)) error {
+	sendPath, replyPath := "/get_inference", "/get-response"
+	if isFlow {
+		sendPath, replyPath = "/get_inference_flow", "/get-response-flow"
+	}
+
+	// 2. Send the message.
+	body, _ := json.Marshal(map[string]any{
+		agentKey:            agentID,
+		"conversation_id":   chatID,
+		"conversation_type": "website",
+		"messages":          map[string]string{"role": "user", "content": text},
+	})
+	out, err := read(http.Post(api+sendPath, "application/json", bytes.NewReader(body)))
+	if err != nil {
+		return err
+	}
+	if out.Data.TempToken == "" {
+		return errors.New("no reply available")
+	}
+
+	// 3. Read the reply.
+	res, err := http.Get(stream + replyPath + "?token=" + out.Data.TempToken)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return errors.New(res.Status)
+	}
+	lines := bufio.NewScanner(res.Body)
+	lines.Buffer(nil, 1<<20)
+	for lines.Scan() {
+		data, found := strings.CutPrefix(lines.Text(), "data: ")
+		switch {
+		case !found || data == "reply_pending":
+			continue
+		case data == "[DONE]" || data == "close_connection" || data == "close_conversation":
+			return nil
+		case !strings.HasPrefix(data, "{"):
+			return errors.New(data)
+		}
+		var event map[string]any
+		if err := json.Unmarshal([]byte(data), &event); err != nil {
+			return err
+		}
+		if event["signal"] == nil {
+			onEvent(event)
+		}
+	}
+	return errors.New("connection lost")
+}
+
+func main() {
+	chatID, err := startChat()
+	if err != nil {
+		panic(err)
+	}
+	err = sendMessage(chatID, "There is no power at my house", func(event map[string]any) {
+		if text, ok := event["content"].(string); ok {
+			fmt.Print(text)
+		} else {
+			fmt.Println(event)
+		}
+	})
+	if err != nil {
+		panic(err)
+	}
+}
+```
+
+```bash cURL
+AGENT_ID="YOUR_AGENT_ID"
+
+# 1. Start a chat, and copy conversation_id from the response
+curl "https://api.chatzy.ai/init_conversation?chatbot_id=$AGENT_ID"
+
+# 2. Send the message, and copy temp_token from the response
+curl "https://api.chatzy.ai/get_inference" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "chatbot_id": "'$AGENT_ID'",
+    "conversation_id": "CONVERSATION_ID",
+    "conversation_type": "website",
+    "messages": { "role": "user", "content": "There is no power at my house" }
+  }'
+
+# 3. Read the reply
+curl -N "https://backend-1.chatzy.ai/get-response?token=TEMP_TOKEN"
+
+# Flow-based agent: send flow_id instead of chatbot_id, and use
+# /get_inference_flow and /get-response-flow
+```
+
+</CodeGroup>
+
+<Warning>
+Step 3 allows 60 requests per minute per IP address, with short bursts above that, and answers `429` beyond it. Through your server, all your visitors share that limit, so open the stream from the visitor's browser or app when you can.
+</Warning>
+
+## What a reply looks like
+
+<Frame>
+  <img className="block dark:hidden" src="/images/build-your-own-chat-reply-light.svg" alt="Pieces of text build up one message, a whatsapp_format block becomes buttons, and [DONE] ends the reply" />
+  <img className="hidden dark:block" src="/images/build-your-own-chat-reply-dark.svg" alt="Pieces of text build up one message, a whatsapp_format block becomes buttons, and [DONE] ends the reply" />
+</Frame>
+
+- A **Conversational AI agent** sends the text in pieces to join together. Buttons arrive inside [`<whatsapp_format>` tags](/api-reference/conversational-ai-agent-interactions/stream-conversation-ai-agent-response-sse#5-buttons-and-links-in-a-reply).
+- A **Flow-based AI agent** sends [whole cards](/api-reference/conversational-ai-agent-interactions/stream-flow-based-ai-agent-response-sse#2-cards), often several per reply: a message, then a question with its choices.
+
+## Before you go live
+
+- **Always have a fallback.** `sendMessage` throws when a reply cannot be given: no credits left, too many requests, or a lost connection. Show your own message or phone number then.
+- **Send one message at a time.** Keep the input closed until the reply has finished.
+- **Open the stream right away.** Each `temp_token` is for one reply. A flow's expires after 60 seconds.
+- **Recognise signed-in visitors.** Add `user_id` in step 2 to keep a visitor's chats under one contact. An agent with [Signed-in visitors only](/ai-agents/conversational-ai-agent/settings/chat-widget#signed-in-visitors-only) on also needs `Authorization: Bearer <access_token>` in step 2, from [Get Access Token](/api-reference/authorized-iframe-access/get-access-token).
+- **Allow the addresses.** A site with a Content Security Policy needs `connect-src https://api.chatzy.ai https://backend-1.chatzy.ai`.
